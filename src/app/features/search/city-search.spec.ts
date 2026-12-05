@@ -1,8 +1,9 @@
 import { HttpErrorResponse } from '@angular/common/http';
 import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { provideRouter, Router } from '@angular/router';
-import { Subject } from 'rxjs';
+import { Subject, of } from 'rxjs';
 import { City } from '../../core/city.model';
+import { Connectivity, LoadErrorKind } from '../../core/connectivity';
 import { GeocodingClient } from '../../core/geocoding-client';
 import { CitySearch } from './city-search';
 import { SEARCH_DEBOUNCE_MS } from './city-search-state';
@@ -35,6 +36,14 @@ class FakeGeocodingClient {
   }
 }
 
+/** Status 0 = offline, anything else = the service failed. The real one also probes our server. */
+const fakeConnectivity: Pick<Connectivity, 'classify'> = {
+  classify: (error) =>
+    of<LoadErrorKind>(
+      error instanceof HttpErrorResponse && error.status === 0 ? 'offline' : 'unavailable',
+    ),
+};
+
 describe('CitySearch', () => {
   let fixture: ComponentFixture<CitySearch>;
   let geocoding: FakeGeocodingClient;
@@ -48,6 +57,7 @@ describe('CitySearch', () => {
       providers: [
         provideRouter([{ path: 'city/:id', component: CitySearch }]),
         { provide: GeocodingClient, useValue: geocoding },
+        { provide: Connectivity, useValue: fakeConnectivity },
       ],
     });
     fixture = TestBed.createComponent(CitySearch);

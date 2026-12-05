@@ -9,6 +9,7 @@ import { MatProgressBarModule } from '@angular/material/progress-bar';
 import { RouterLink } from '@angular/router';
 import { Subject } from 'rxjs';
 import { City } from '../../core/city.model';
+import { Connectivity } from '../../core/connectivity';
 import { GeocodingClient } from '../../core/geocoding-client';
 import { cityLink } from '../city/city-link';
 import { IDLE, MIN_QUERY_LENGTH, SearchState, citySearchStates } from './city-search-state';
@@ -43,6 +44,7 @@ interface CityOption {
 })
 export class CitySearch {
   private readonly geocoding = inject(GeocodingClient);
+  private readonly connectivity = inject(Connectivity);
   private readonly queries = new Subject<string>();
   private readonly retries = new Subject<void>();
 
@@ -50,7 +52,9 @@ export class CitySearch {
   protected readonly text = signal('');
 
   protected readonly state = toSignal(
-    citySearchStates(this.queries, this.retries, (query) => this.geocoding.search(query)),
+    citySearchStates(this.queries, this.retries, (query) => this.geocoding.search(query), {
+      classify: (error) => this.connectivity.classify(error),
+    }),
     { initialValue: IDLE },
   );
 

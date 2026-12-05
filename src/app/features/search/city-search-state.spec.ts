@@ -1,13 +1,13 @@
 import { HttpErrorResponse } from '@angular/common/http';
-import { Observable } from 'rxjs';
+import { Observable, of } from 'rxjs';
 import { TestScheduler } from 'rxjs/testing';
 import { City } from '../../core/city.model';
 import {
   IDLE,
+  SearchOptions,
   SearchState,
   citySearchStates,
   normalizeQuery,
-  toFailure,
 } from './city-search-state';
 
 const KYIV: City = {
@@ -26,7 +26,14 @@ const OFFLINE = new HttpErrorResponse({ status: 0, statusText: 'Unknown Error' }
 const SERVER_ERROR = new HttpErrorResponse({ status: 503, statusText: 'Service Unavailable' });
 
 // Marble time: 1 frame = 1 ms. Short times keep the diagrams readable.
-const OPTIONS = { debounceMs: 3, minLength: 2, timeoutMs: 50, isOnline: () => true };
+const OPTIONS: SearchOptions = {
+  debounceMs: 3,
+  minLength: 2,
+  timeoutMs: 50,
+  // Stands in for Connectivity.classify: no HTTP answer = offline.
+  classify: (error) =>
+    of(error instanceof HttpErrorResponse && error.status === 0 ? 'offline' : 'unavailable'),
+};
 
 const loading = (query: string): SearchState => ({ status: 'loading', query });
 const results = (query: string, cities: readonly City[]): SearchState => ({
@@ -160,6 +167,20 @@ describe('citySearchStates', () => {
     });
   });
 
+  it('waits for the connectivity check before explaining an error', () => {
+    scheduler.run(({ cold, hot, expectObservable }) => {
+      const { search } = recordingSearch({ Київ: cold('-#', undefined, OFFLINE) });
+      const classify = (error: unknown) => {
+        expect(error).toBe(OFFLINE);
+        return cold<'unavailable'>('--a|', { a: 'unavailable' });
+      };
+
+      expectObservable(
+        citySearchStates(hot('a', { a: 'Київ' }), hot(''), search, { ...OPTIONS, classify }),
+      ).toBe('---l--e', { l: loading('Київ'), e: failed('Київ', 'unavailable') });
+    });
+  });
+
   it('repeats the same query on retry', () => {
     scheduler.run(({ cold, hot, expectObservable }) => {
       let attempt = 0;
@@ -198,20 +219,5 @@ describe('normalizeQuery', () => {
     ["Кам'янець", "Кам'янець"],
   ])('%j → %j', (input, expected) => {
     expect(normalizeQuery(input)).toBe(expected);
-  });
-});
-
-describe('toFailure', () => {
-  it('reports status 0 (no HTTP answer) as offline', () => {
-    expect(toFailure(OFFLINE, true)).toBe('offline');
-  });
-
-  it('reports any error as offline when the device is offline', () => {
-    expect(toFailure(SERVER_ERROR, false)).toBe('offline');
-  });
-
-  it('reports HTTP errors and other failures as unavailable', () => {
-    expect(toFailure(SERVER_ERROR, true)).toBe('unavailable');
-    expect(toFailure(new TypeError('bad json'), true)).toBe('unavailable');
   });
 });
