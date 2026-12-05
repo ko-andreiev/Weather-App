@@ -1,6 +1,7 @@
 import { HttpClient, HttpErrorResponse } from '@angular/common/http';
-import { Service, inject } from '@angular/core';
-import { Observable, TimeoutError, catchError, map, of } from 'rxjs';
+import { DOCUMENT, Service, inject, signal } from '@angular/core';
+import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
+import { EMPTY, Observable, TimeoutError, catchError, fromEvent, map, merge, of } from 'rxjs';
 
 /**
  * Why a request failed, as far as the user is concerned:
@@ -26,6 +27,32 @@ export const PROBE_TIMEOUT_MS = 3_000;
 @Service()
 export class Connectivity {
   private readonly http = inject(HttpClient);
+  private readonly window = inject(DOCUMENT).defaultView;
+  private readonly browserOnline = signal(this.readBrowserFlag());
+
+  /**
+   * The browser's offline flag (`navigator.onLine`), kept current by the `online` and `offline`
+   * events. `false` is reliable: the device has no network, so a request can only fail or, worse,
+   * come from a cache and look fresh. Pages send no weather request while it is `false` and show
+   * what they saved instead. `true` only means some network is up (see `classify`).
+   */
+  readonly online = this.browserOnline.asReadonly();
+
+  constructor() {
+    const win = this.window;
+    (win ? merge(fromEvent(win, 'online'), fromEvent(win, 'offline')) : EMPTY)
+      .pipe(takeUntilDestroyed())
+      .subscribe(() => this.recheck());
+  }
+
+  /**
+   * Reads the browser's flag again, for "Спробувати ще": an event may have been missed (a tab
+   * frozen in the background). Returns the new value of `online`.
+   */
+  recheck(): boolean {
+    this.browserOnline.set(this.readBrowserFlag());
+    return this.browserOnline();
+  }
 
   /**
    * Classifies an error from `HttpClient` or `httpResource`. A request that reached no server
@@ -63,6 +90,10 @@ export class Connectivity {
           of(probeError instanceof HttpErrorResponse && probeError.status !== 0),
         ),
       );
+  }
+
+  private readBrowserFlag(): boolean {
+    return this.window?.navigator.onLine ?? true;
   }
 }
 

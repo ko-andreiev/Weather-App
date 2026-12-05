@@ -71,6 +71,11 @@ export const REFRESH_AFTER_MS = 15 * 60_000;
  * the page opens, the saved copy is shown right away with "Оновлюємо прогноз…" and replaced as
  * soon as fresh data loads. If loading fails, it stays with the same note as a failed refresh,
  * "дані на 14:30" in the city's time.
+ *
+ * While the browser reports no network (`Connectivity.online`), the forecast is not requested at
+ * all: the page shows the saved or last forecast with the "no internet" note right away, and
+ * loads fresh data when the browser is back online. A request sent offline could only fail
+ * after a wait, or be answered from a cache as if it were fresh.
  */
 @Component({
   selector: 'app-city-page',
@@ -113,7 +118,10 @@ export class CityPage {
     this.city.hasValue() ? (this.city.value() ?? undefined) : undefined,
   );
 
-  private readonly forecast = forecastResource(() => this.foundCity());
+  /** No request while the browser is offline; going back online sends it. */
+  private readonly forecast = forecastResource(() =>
+    this.connectivity.online() ? this.foundCity() : undefined,
+  );
 
   /**
    * The last forecast that loaded for the current city. Unlike `forecast.value()`, it survives
@@ -161,8 +169,14 @@ export class CityPage {
     stream: ({ params: error }) => this.connectivity.classify(error),
   });
 
-  /** `undefined` while there is no failure, or while it is being classified. */
+  /**
+   * Why fresh data is missing: `offline` whenever the browser is offline, else the reason of the
+   * failed request. `undefined` while there is no failure, or while it is being classified.
+   */
   private readonly failureReason = computed<LoadErrorKind | undefined>(() => {
+    if (!this.connectivity.online()) {
+      return 'offline';
+    }
     if (!this.failure()) {
       return undefined;
     }
@@ -198,10 +212,7 @@ export class CityPage {
         updating: !reason,
       };
     }
-    if (this.failure()) {
-      return reason ? { kind: 'error', reason } : { kind: 'loading' };
-    }
-    return { kind: 'loading' };
+    return reason ? { kind: 'error', reason } : { kind: 'loading' };
   });
 
   /** The city in the header: the one looked up, or the saved one when the lookup failed. */
@@ -239,15 +250,25 @@ export class CityPage {
         this.now.set(Date.now());
         this.refreshIfDue();
       });
+    // `Connectivity` hears the event first, so the forecast request is already allowed here.
     (win ? fromEvent(win, 'online') : EMPTY).pipe(takeUntilDestroyed()).subscribe(() => {
       if (this.failure()) {
-        this.retry();
+        this.reload();
       }
     });
   }
 
-  /** Repeats the request that failed (the city lookup or the forecast), else reloads the forecast. */
+  /** "Спробувати ще": reloads, or says that there is still no internet. */
   protected retry(): void {
+    if (this.connectivity.recheck()) {
+      this.reload();
+    } else {
+      void this.announcer.announce("Досі немає з'єднання з інтернетом");
+    }
+  }
+
+  /** Repeats the request that failed (the city lookup or the forecast), else reloads the forecast. */
+  private reload(): void {
     this.lastRequestAt = Date.now();
     if (this.city.error()) {
       this.city.reload();
@@ -264,15 +285,16 @@ export class CityPage {
     );
   }
 
-  /** Reloads when the data is 15+ minutes old, the tab is visible and nothing is loading. */
+  /** Reloads when the data is 15+ minutes old, the tab is visible, online and nothing is loading. */
   private refreshIfDue(): void {
     if (
+      this.connectivity.online() &&
       this.document.visibilityState === 'visible' &&
       Date.now() - this.lastRequestAt >= REFRESH_AFTER_MS &&
       !this.city.isLoading() &&
       !this.forecast.isLoading()
     ) {
-      this.retry();
+      this.reload();
     }
   }
 }

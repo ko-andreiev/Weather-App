@@ -47,6 +47,24 @@ describe('Connectivity', () => {
     );
   });
 
+  it("follows the browser's offline flag through the online and offline events", () => {
+    const onLine = vi.spyOn(navigator, 'onLine', 'get');
+    expect(connectivity.online()).toBe(true);
+
+    onLine.mockReturnValue(false);
+    window.dispatchEvent(new Event('offline'));
+    expect(connectivity.online()).toBe(false);
+
+    onLine.mockReturnValue(true);
+    expect(connectivity.online()).toBe(false);
+    expect(connectivity.recheck()).toBe(true);
+    expect(connectivity.online()).toBe(true);
+
+    onLine.mockReturnValue(false);
+    window.dispatchEvent(new Event('online'));
+    expect(connectivity.online()).toBe(false);
+  });
+
   it('says offline without a probe when the browser is offline', async () => {
     vi.spyOn(navigator, 'onLine', 'get').mockReturnValue(false);
     expect(await firstValueFrom(connectivity.classify(NO_SERVER))).toBe('offline');

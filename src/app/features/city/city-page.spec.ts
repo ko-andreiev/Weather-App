@@ -1,3 +1,4 @@
+import { LiveAnnouncer } from '@angular/cdk/a11y';
 import { provideHttpClient, withFetch } from '@angular/common/http';
 import { HttpTestingController, provideHttpClientTesting } from '@angular/common/http/testing';
 import { ComponentFixture, TestBed } from '@angular/core/testing';
@@ -412,6 +413,50 @@ describe('CityPage', () => {
       http.expectNone((r) => r.url === FORECAST_API_URL);
     });
 
+    it('opened offline: shows the saved copy as not fresh at once, without a forecast request (#27)', async () => {
+      save();
+      goOffline();
+      await open('1850147');
+      // The city lookup may still be answered, from the browser's HTTP cache.
+      expectCityLookup(1850147).flush(TOKYO_LOCATION);
+      await settle();
+
+      http.expectNone((r) => r.url === FORECAST_API_URL);
+      expect(text('.stale-text')).toBe(
+        "Не вдалося оновити: немає з'єднання з інтернетом. Показано дані на 00:30.",
+      );
+      expect(element().querySelector('.updating')).toBeNull();
+      expect(text('.now-temperature')).toBe('0°');
+
+      const announce = vi.spyOn(TestBed.inject(LiveAnnouncer), 'announce');
+      retryButton()?.click();
+      await settle();
+      http.expectNone((r) => r.url === FORECAST_API_URL);
+      expect(announce).toHaveBeenCalledWith("Досі немає з'єднання з інтернетом");
+
+      vi.spyOn(navigator, 'onLine', 'get').mockReturnValue(true);
+      window.dispatchEvent(new Event('online'));
+      await settle();
+      expectForecast().flush({
+        ...TOKYO_RESPONSE,
+        current: { ...TOKYO_RESPONSE.current, time: '2026-12-06T00:45', temperature_2m: 5.2 },
+      });
+      await settle();
+      expect(element().querySelector('.stale')).toBeNull();
+      expect(text('.reading-time')).toBe('00:45');
+    });
+
+    it('opened offline without a saved copy: says there is no internet at once', async () => {
+      goOffline();
+      await open('1850147');
+
+      expect(text('[role="alert"]')).toContain("Немає з'єднання з інтернетом");
+      expectCityLookup(1850147).flush(TOKYO_LOCATION);
+      await settle();
+      expect(text('[role="alert"]')).toContain("Немає з'єднання з інтернетом");
+      http.expectNone((r) => r.url === FORECAST_API_URL);
+    });
+
     it('shows the saved forecast when the weather service fails, and fresh data after a retry', async () => {
       save();
       await open('1850147');
@@ -629,6 +674,27 @@ describe('CityPage', () => {
       await settle();
       expect(text('.stale')).toContain("Не вдалося оновити: немає з'єднання з інтернетом");
 
+      window.dispatchEvent(new Event('online'));
+      await settle();
+      expectForecast().flush(TOKYO_RESPONSE);
+      await settle();
+      expect(element().querySelector('.stale')).toBeNull();
+    });
+
+    it('says at once that the data is not updated when the browser goes offline', async () => {
+      await openTokyo();
+      const onLine = vi.spyOn(navigator, 'onLine', 'get').mockReturnValue(false);
+      window.dispatchEvent(new Event('offline'));
+      await settle();
+
+      expect(text('.stale-text')).toBe(
+        "Не вдалося оновити: немає з'єднання з інтернетом. Показано дані на 00:30.",
+      );
+      expect(element().querySelectorAll('.day')).toHaveLength(7);
+      await advance(REFRESH_AFTER_MS * 2);
+      http.expectNone((r) => r.url === FORECAST_API_URL);
+
+      onLine.mockReturnValue(true);
       window.dispatchEvent(new Event('online'));
       await settle();
       expectForecast().flush(TOKYO_RESPONSE);
