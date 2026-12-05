@@ -19,14 +19,14 @@
           matTooltip="Прибрати з обраних"
           (click)="remove(row, $index)"
         >
-          <mat-icon aria-hidden="true">close</mat-icon>
+          <mat-icon aria-hidden="true" svgIcon="close" />
         </button>
       </div>
     }
   </mat-nav-list>
 } @else {
   <mat-card appearance="outlined" class="empty" tabindex="-1">
-    <mat-icon class="empty-icon" aria-hidden="true">star</mat-icon>
+    <mat-icon class="empty-icon" aria-hidden="true" svgIcon="star" />
     <p class="empty-title">Поки що немає обраних міст</p>
     <p class="empty-hint">
       Знайдіть місто через пошук, відкрийте його і натисніть зірочку «Додати в обрані» біля назви.
