@@ -24,7 +24,10 @@ const MAX_QUERY_LENGTH = 100;
 interface CityOption {
   readonly id: number;
   readonly name: string;
-  /** "Кіровоградська область, Україна": tells same-named cities apart. */
+  /**
+   * "Кіровоградська область, Україна": tells same-named cities apart. Starts with the district
+   * ("Баштанський район, …") when another result has the same name, region and country.
+   */
   readonly details: string;
   readonly link: ReturnType<typeof cityLink>;
 }
@@ -74,7 +77,7 @@ export class CitySearch {
 
   protected readonly options = computed(() => {
     const state = this.state();
-    return state.status === 'results' ? state.cities.map(toOption) : [];
+    return state.status === 'results' ? toOptions(state.cities) : [];
   });
 
   /** The message under the field. Read out by screen readers when it changes. */
@@ -120,13 +123,22 @@ export class CitySearch {
   }
 }
 
-function toOption(city: City): CityOption {
-  return {
-    id: city.id,
-    name: city.name,
-    details: [city.admin1, city.country].filter(Boolean).join(', '),
-    link: cityLink(city.id),
-  };
+function toOptions(cities: readonly City[]): CityOption[] {
+  const place = (city: City) => [city.admin1, city.country].filter(Boolean).join(', ');
+  const counts = new Map<string, number>();
+  for (const city of cities) {
+    const key = `${city.name}|${place(city)}`;
+    counts.set(key, (counts.get(key) ?? 0) + 1);
+  }
+  return cities.map((city) => {
+    const ambiguous = (counts.get(`${city.name}|${place(city)}`) ?? 0) > 1;
+    return {
+      id: city.id,
+      name: city.name,
+      details: [ambiguous ? city.admin2 : undefined, place(city)].filter(Boolean).join(', '),
+      link: cityLink(city.id),
+    };
+  });
 }
 
 function describe(state: SearchState): string {

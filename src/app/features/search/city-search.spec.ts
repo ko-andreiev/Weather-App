@@ -148,6 +148,22 @@ describe('CitySearch', () => {
     ]);
   });
 
+  it('adds the district only where name, region and country are the same', async () => {
+    await create();
+    const village = { ...KYIV, name: 'Київське', admin1: 'Миколаївська область' };
+    await type('Київське');
+    await respond([
+      { ...village, id: 705712, admin2: 'Баштанський район' },
+      { ...village, id: 705711, admin2: 'Миколаївська міська рада' },
+      { ...village, id: 700711, admin1: 'Сумська Область', admin2: 'Шосткинський район' },
+    ]);
+    expect(items().map(rowText)).toEqual([
+      ['Київське', 'Баштанський район, Миколаївська область, Україна'],
+      ['Київське', 'Миколаївська міська рада, Миколаївська область, Україна'],
+      ['Київське', 'Сумська Область, Україна'],
+    ]);
+  });
+
   it('links each result to its city page', async () => {
     await create();
     await type('Київ');
