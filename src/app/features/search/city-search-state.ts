@@ -9,6 +9,7 @@ import {
   switchMap,
   timeout,
 } from 'rxjs';
+import { API_TIMEOUT_MS } from '../../core/api-timeout';
 import { City } from '../../core/city.model';
 import { LoadErrorKind } from '../../core/connectivity';
 
@@ -32,10 +33,10 @@ export const SEARCH_DEBOUNCE_MS = 300;
 export const MIN_QUERY_LENGTH = 2;
 
 /**
- * Open-Meteo sometimes hangs without answering. Give up after this long and say the service
- * does not respond, instead of loading forever.
+ * Open-Meteo sometimes hangs without answering. Give up after this long and explain why
+ * (no internet or the service), instead of loading forever. Same limit as the city page.
  */
-export const SEARCH_TIMEOUT_MS = 10_000;
+export const SEARCH_TIMEOUT_MS = API_TIMEOUT_MS;
 
 export interface SearchOptions {
   readonly debounceMs?: number;

@@ -1,6 +1,13 @@
 import { FORECAST_DAYS } from '../../core/forecast-client';
 import { Forecast } from '../../core/forecast.model';
-import { daysBetween, formatDate, formatDayLabel, formatTime, zonedNow } from '../../shared/time';
+import {
+  daysBetween,
+  formatDate,
+  formatDayLabel,
+  formatTime,
+  isSameDay,
+  zonedNow,
+} from '../../shared/time';
 import {
   formatPercent,
   formatPrecipitation,
@@ -24,6 +31,11 @@ export interface CurrentView {
   readonly humidity: string;
   /** City-local time of the reading, "23:15". */
   readonly time: string;
+  /**
+   * When the data is from, for "дані на …": "23:15", or "4 грудня, 23:15" when the reading is
+   * from an earlier day than the city's today.
+   */
+  readonly asOf: string;
 }
 
 export interface DayView {
@@ -62,6 +74,9 @@ export function toForecastView(forecast: Forecast, now: number): ForecastView {
       wind: formatWindSpeed(current.windSpeed),
       humidity: formatPercent(current.relativeHumidity),
       time: formatTime(current.time),
+      asOf: isSameDay(current.time, today)
+        ? formatTime(current.time)
+        : `${formatDate(current.time)}, ${formatTime(current.time)}`,
     },
     days: forecast.daily
       .filter((day) => daysBetween(today, day.date) >= 0)

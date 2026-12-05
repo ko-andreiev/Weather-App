@@ -1,6 +1,7 @@
 import { HttpClient, HttpErrorResponse } from '@angular/common/http';
 import { Service, inject } from '@angular/core';
 import { Observable, catchError, map, of, throwError } from 'rxjs';
+import { API_TIMEOUT_MS } from './api-timeout';
 import { City, GeocodingApiLocation, GeocodingApiSearchResponse } from './city.model';
 
 export const GEOCODING_API_URL = 'https://geocoding-api.open-meteo.com/v1';
@@ -29,7 +30,8 @@ export class GeocodingClient {
 
   /**
    * The city with this geocoding id, as used by the `/city/:id` route. Emits `null` when the id
-   * is unknown (Open-Meteo answers 400) or not a positive integer. Other errors are passed through.
+   * is unknown (Open-Meteo answers 400) or not a positive integer. Other errors are passed through;
+   * no answer within `API_TIMEOUT_MS` fails like a network error (status 0).
    */
   getById(id: number): Observable<City | null> {
     if (!Number.isInteger(id) || id <= 0) {
@@ -38,6 +40,7 @@ export class GeocodingClient {
     return this.http
       .get<GeocodingApiLocation>(`${GEOCODING_API_URL}/get`, {
         params: { id, language: 'uk' },
+        timeout: API_TIMEOUT_MS,
       })
       .pipe(
         map(toCity),

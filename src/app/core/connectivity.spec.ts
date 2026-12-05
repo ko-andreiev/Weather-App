@@ -1,8 +1,8 @@
 import { HttpErrorResponse, provideHttpClient } from '@angular/common/http';
 import { HttpTestingController, provideHttpClientTesting } from '@angular/common/http/testing';
 import { TestBed } from '@angular/core/testing';
-import { firstValueFrom } from 'rxjs';
-import { CONNECTIVITY_PROBE_URL, Connectivity } from './connectivity';
+import { TimeoutError, firstValueFrom } from 'rxjs';
+import { CONNECTIVITY_PROBE_URL, Connectivity, PROBE_TIMEOUT_MS } from './connectivity';
 
 describe('Connectivity', () => {
   let connectivity: Connectivity;
@@ -28,14 +28,18 @@ describe('Connectivity', () => {
     expect(req.request.method).toBe('HEAD');
     expect(req.request.params.get('ngsw-bypass')).toBe('true');
     expect(req.request.cache).toBe('no-store');
+    expect(req.request.timeout).toBe(PROBE_TIMEOUT_MS);
     return req;
   }
 
-  it.each([400, 429, 500, 503])('treats HTTP %i as the weather service failing', async (status) => {
-    const kind = await firstValueFrom(connectivity.classify(new HttpErrorResponse({ status })));
-    expect(kind).toBe('unavailable');
-    http.expectNone(() => true);
-  });
+  it.each([400, 429, 500, 502, 503])(
+    'treats HTTP %i as the weather service failing',
+    async (status) => {
+      const kind = await firstValueFrom(connectivity.classify(new HttpErrorResponse({ status })));
+      expect(kind).toBe('unavailable');
+      http.expectNone(() => true);
+    },
+  );
 
   it('treats an unreadable response as the weather service failing', async () => {
     expect(await firstValueFrom(connectivity.classify(new TypeError('Bad JSON')))).toBe(
@@ -59,6 +63,26 @@ describe('Connectivity', () => {
     const kind = firstValueFrom(connectivity.classify(NO_SERVER));
     expectProbe().flush(null, { status: 404, statusText: 'Not Found' });
     expect(await kind).toBe('unavailable');
+  });
+
+  it('probes on 504, which the service worker answers when a request fails offline', async () => {
+    const offline = firstValueFrom(
+      connectivity.classify(new HttpErrorResponse({ status: 504, statusText: 'Gateway Timeout' })),
+    );
+    expectProbe().error(new ProgressEvent('error'));
+    expect(await offline).toBe('offline');
+
+    const gatewayTimeout = firstValueFrom(
+      connectivity.classify(new HttpErrorResponse({ status: 504, statusText: 'Gateway Timeout' })),
+    );
+    expectProbe().flush('');
+    expect(await gatewayTimeout).toBe('unavailable');
+  });
+
+  it('probes when an RxJS timeout() gave up waiting (e.g. the city search)', async () => {
+    const kind = firstValueFrom(connectivity.classify(new TimeoutError()));
+    expectProbe().error(new ProgressEvent('error'));
+    expect(await kind).toBe('offline');
   });
 
   it('says offline when our own server cannot be reached either', async () => {
