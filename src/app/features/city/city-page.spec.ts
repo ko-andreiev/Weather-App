@@ -3,6 +3,7 @@ import { HttpTestingController, provideHttpClientTesting } from '@angular/common
 import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { Title } from '@angular/platform-browser';
 import { provideRouter } from '@angular/router';
+import { CONNECTIVITY_PROBE_URL } from '../../core/connectivity';
 import { FORECAST_API_URL } from '../../core/forecast-client';
 import { GEOCODING_API_URL } from '../../core/geocoding-client';
 import { CityPage } from './city-page';
@@ -30,6 +31,7 @@ describe('CityPage', () => {
   afterEach(() => {
     http.verify();
     vi.useRealTimers();
+    vi.restoreAllMocks();
   });
 
   async function open(id: string): Promise<void> {
@@ -56,6 +58,11 @@ describe('CityPage', () => {
 
   function expectForecast() {
     return http.expectOne((r) => r.url === FORECAST_API_URL);
+  }
+
+  /** The request to our own server that tells "no internet" from "weather service down". */
+  function expectProbe() {
+    return http.expectOne((r) => r.url === CONNECTIVITY_PROBE_URL);
   }
 
   function element(): HTMLElement {
@@ -162,6 +169,8 @@ describe('CityPage', () => {
     await open('1850147');
     expectCityLookup(1850147).error(new ProgressEvent('error'));
     await settle();
+    expectProbe().error(new ProgressEvent('error'));
+    await settle();
 
     expect(text('[role="alert"]')).toContain("Немає з'єднання з інтернетом");
     retryButton()?.click();
@@ -194,15 +203,45 @@ describe('CityPage', () => {
     expect(element().querySelectorAll('.day')).toHaveLength(7);
   });
 
-  it('reports no connection when the forecast request never reaches a server', async () => {
+  it('reports no connection when neither the forecast nor our own server can be reached', async () => {
     await open('1850147');
     expectCityLookup(1850147).flush(TOKYO_LOCATION);
     await settle();
     expectForecast().error(new ProgressEvent('error'));
     await settle();
+    expect(element().querySelector('[role="status"]')).not.toBeNull();
+    expectProbe().error(new ProgressEvent('error'));
+    await settle();
 
     expect(text('[role="alert"]')).toContain("Немає з'єднання з інтернетом");
     expect(retryButton()).not.toBeNull();
+  });
+
+  it('blames the weather service when only Open-Meteo cannot be reached', async () => {
+    await open('1850147');
+    expectCityLookup(1850147).flush(TOKYO_LOCATION);
+    await settle();
+    expectForecast().error(new ProgressEvent('error'));
+    await settle();
+    expectProbe().flush('');
+    await settle();
+
+    expect(text('[role="alert"]')).toContain('Сервіс погоди не відповідає');
+    expect(text('[role="alert"]')).toContain('Інтернет працює');
+    retryButton()?.click();
+    await settle();
+    expectForecast().flush(TOKYO_RESPONSE);
+    await settle();
+    expect(element().querySelectorAll('.day')).toHaveLength(7);
+  });
+
+  it('reports no connection without a probe when the browser is offline', async () => {
+    vi.spyOn(navigator, 'onLine', 'get').mockReturnValue(false);
+    await open('1850147');
+    expectCityLookup(1850147).error(new ProgressEvent('error'));
+    await settle();
+
+    expect(text('[role="alert"]')).toContain("Немає з'єднання з інтернетом");
   });
 
   it('reports a failing weather service when the city lookup answers 500', async () => {

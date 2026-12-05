@@ -39,7 +39,9 @@
       } @else {
         <mat-icon class="message-icon" aria-hidden="true">cloud_off</mat-icon>
         <h2 class="message-title">Сервіс погоди не відповідає</h2>
-        <p>Спробуйте ще раз за хвилину.</p>
+        <p>
+          Інтернет працює, але сервіс Open-Meteo зараз недоступний. Спробуйте ще раз за хвилину.
+        </p>
       }
       <button mat-flat-button type="button" (click)="retry()">Спробувати ще</button>
     </mat-card>
