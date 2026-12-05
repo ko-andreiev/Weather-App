@@ -1,0 +1,36 @@
+@if (rows().length) {
+  <mat-nav-list class="list" aria-label="Обрані міста">
+    @for (row of rows(); track row.city.id) {
+      <div class="row">
+        <a mat-list-item class="link" [routerLink]="row.link">
+          <span matListItemTitle>{{ row.name }}</span>
+          @if (row.district) {
+            <span matListItemLine>{{ row.district }}</span>
+          }
+          @if (row.place) {
+            <span matListItemLine>{{ row.place }}</span>
+          }
+        </a>
+        <button
+          mat-icon-button
+          type="button"
+          class="remove"
+          [attr.aria-label]="row.removeLabel"
+          matTooltip="Прибрати з обраних"
+          (click)="remove(row, $index)"
+        >
+          <mat-icon aria-hidden="true">close</mat-icon>
+        </button>
+      </div>
+    }
+  </mat-nav-list>
+} @else {
+  <mat-card appearance="outlined" class="empty" tabindex="-1">
+    <mat-icon class="empty-icon" aria-hidden="true">star</mat-icon>
+    <p class="empty-title">Поки що немає обраних міст</p>
+    <p class="empty-hint">
+      Знайдіть місто через пошук, відкрийте його і натисніть зірочку «Додати в обрані» біля назви.
+      Місто з'явиться тут.
+    </p>
+  </mat-card>
+}
