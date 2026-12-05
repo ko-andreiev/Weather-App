@@ -79,6 +79,31 @@ ol {
   font: var(--mat-sys-title-large);
 }
 
+// Refresh failed: last forecast still shown
+
+.stale {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px 12px;
+  padding: 12px 8px 12px 16px;
+  border-radius: var(--mat-sys-corner-medium);
+  background-color: var(--mat-sys-secondary-container);
+  color: var(--mat-sys-on-secondary-container);
+}
+
+.stale-icon {
+  flex: none;
+}
+
+.stale-text {
+  flex: 1 1 12rem;
+}
+
+.stale button {
+  margin-inline-start: auto;
+}
+
 // Current weather
 
 .current mat-card {

@@ -47,6 +47,22 @@
 
   @case ('ready') {
     @let current = view.forecast.current;
+    @if (view.refreshError) {
+      <div class="stale" role="alert">
+        @if (view.refreshError === 'offline') {
+          <mat-icon class="stale-icon" aria-hidden="true">wifi_off</mat-icon>
+          <p class="stale-text">
+            Не вдалося оновити: немає з'єднання з інтернетом. Показано дані на {{ current.time }}.
+          </p>
+        } @else {
+          <mat-icon class="stale-icon" aria-hidden="true">cloud_off</mat-icon>
+          <p class="stale-text">
+            Не вдалося оновити: сервіс погоди не відповідає. Показано дані на {{ current.time }}.
+          </p>
+        }
+        <button mat-button type="button" (click)="retry()">Спробувати ще</button>
+      </div>
+    }
     <section class="current" aria-labelledby="current-title">
       <h2 id="current-title" class="section-title">Зараз</h2>
       <mat-card appearance="outlined">
