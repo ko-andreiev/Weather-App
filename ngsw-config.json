@@ -12,6 +12,7 @@
           "/manifest.webmanifest",
           "/*.css",
           "/*.js",
+          "/icons/*.png",
           "/media/material-symbols-outlined-*.woff2",
           "/media/roboto-cyrillic-wght-normal-*.woff2",
           "/media/roboto-latin-wght-normal-*.woff2"
