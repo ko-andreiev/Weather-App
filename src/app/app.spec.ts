@@ -1,3 +1,5 @@
+import { provideHttpClient } from '@angular/common/http';
+import { provideHttpClientTesting } from '@angular/common/http/testing';
 import { TestBed } from '@angular/core/testing';
 import { provideRouter, Router, withComponentInputBinding } from '@angular/router';
 import { RouterTestingHarness } from '@angular/router/testing';
@@ -26,7 +28,11 @@ describe('App', () => {
 describe('routes', () => {
   beforeEach(() => {
     TestBed.configureTestingModule({
-      providers: [provideRouter(routes, withComponentInputBinding())],
+      providers: [
+        provideRouter(routes, withComponentInputBinding()),
+        provideHttpClient(),
+        provideHttpClientTesting(),
+      ],
     });
   });
 
@@ -38,8 +44,8 @@ describe('routes', () => {
 
   it('shows the city page for /city/:id and binds the id', async () => {
     const harness = await RouterTestingHarness.create();
-    await harness.navigateByUrl('/city/698740', CityPage);
-    expect(harness.routeNativeElement?.textContent).toContain('698740');
+    const page = await harness.navigateByUrl('/city/698740', CityPage);
+    expect(page.id()).toBe(698740);
   });
 
   it('redirects unknown URLs home', async () => {

@@ -1,16 +1,202 @@
-import { Component, input, numberAttribute } from '@angular/core';
+import {
+  Component,
+  DOCUMENT,
+  computed,
+  effect,
+  inject,
+  input,
+  linkedSignal,
+  numberAttribute,
+  signal,
+} from '@angular/core';
+import { rxResource, takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { MatButtonModule } from '@angular/material/button';
 import { MatCardModule } from '@angular/material/card';
+import { MatIconModule } from '@angular/material/icon';
+import { MatProgressSpinnerModule } from '@angular/material/progress-spinner';
+import { Title } from '@angular/platform-browser';
 import { RouterLink } from '@angular/router';
+import { EMPTY, fromEvent, interval, merge } from 'rxjs';
+import { City } from '../../core/city.model';
+import { Connectivity, LoadErrorKind } from '../../core/connectivity';
+import { forecastResource } from '../../core/forecast-client';
+import { Forecast } from '../../core/forecast.model';
+import { GeocodingClient } from '../../core/geocoding-client';
+import { ForecastView, toForecastView } from './forecast-view';
 
-/** City page (`/city/:id`): current weather and the 7-day forecast. */
+/** What the page shows. Exactly one state at a time. */
+export type CityPageState =
+  | { readonly kind: 'loading' }
+  | { readonly kind: 'not-found' }
+  | { readonly kind: 'error'; readonly reason: LoadErrorKind }
+  | {
+      readonly kind: 'ready';
+      readonly city: City;
+      readonly forecast: ForecastView;
+      /** Set when refreshing failed: the forecast shown is the last one that loaded. */
+      readonly refreshError?: LoadErrorKind;
+    };
+
+const APP_TITLE = 'Погода';
+
+/** How often the clock ticks: day labels and the refresh check follow it. */
+export const CLOCK_TICK_MS = 60_000;
+/** Open-Meteo updates current conditions every 15 minutes. */
+export const REFRESH_AFTER_MS = 15 * 60_000;
+
+/**
+ * City page (`/city/:id`): current weather and the 7-day forecast.
+ * Loads the city by its geocoding id, then its forecast; "Спробувати ще" repeats whichever of the
+ * two requests failed.
+ *
+ * Keeps itself fresh without a page reload: "Сьогодні"/"Завтра" follow the city's clock, the
+ * forecast reloads every 15 minutes while the tab is visible (and on return to the tab), and
+ * a failed request is retried when the browser comes back online. If a refresh fails, the last
+ * forecast stays on screen with a note saying it could not be updated.
+ */
 @Component({
   selector: 'app-city-page',
-  imports: [RouterLink, MatButtonModule, MatCardModule],
+  imports: [RouterLink, MatButtonModule, MatCardModule, MatIconModule, MatProgressSpinnerModule],
   templateUrl: './city-page.html',
   styleUrl: './city-page.scss',
 })
 export class CityPage {
+  private readonly geocoding = inject(GeocodingClient);
+  private readonly connectivity = inject(Connectivity);
+  private readonly title = inject(Title);
+  private readonly document = inject(DOCUMENT);
+
   /** Open-Meteo geocoding id from the route; `NaN` when the URL segment is not a number. */
   readonly id = input.required({ transform: numberAttribute });
+
+  /** Epoch ms, updated every minute and when the tab becomes visible. */
+  private readonly now = signal(Date.now());
+  /** When the forecast was last requested (load, retry or refresh). */
+  private lastRequestAt = Date.now();
+
+  /** `null` value = unknown id. */
+  private readonly city = rxResource({
+    params: () => this.id(),
+    stream: ({ params: id }) => this.geocoding.getById(id),
+  });
+
+  /** The found city; `undefined` while loading, on error and for an unknown id. */
+  protected readonly foundCity = computed(() =>
+    this.city.hasValue() ? (this.city.value() ?? undefined) : undefined,
+  );
+
+  private readonly forecast = forecastResource(() => this.foundCity());
+
+  /**
+   * The last forecast that loaded for the current city. Unlike `forecast.value()`, it survives
+   * a failed refresh; it is dropped when the city changes.
+   */
+  private readonly lastForecast = linkedSignal<
+    { city: City | undefined; forecast: Forecast | undefined },
+    Forecast | undefined
+  >({
+    source: () => ({
+      city: this.foundCity(),
+      forecast: this.forecast.hasValue() ? this.forecast.value() : undefined,
+    }),
+    computation: (source, previous) =>
+      source.forecast ??
+      (previous && previous.source.city === source.city ? previous.value : undefined),
+  });
+
+  /** The error of the request that failed (city lookup or forecast), if any. */
+  private readonly failure = computed(() => this.city.error() ?? this.forecast.error());
+
+  /** No internet, or the weather service? May take a request to this app's own server. */
+  private readonly failureKind = rxResource({
+    params: () => this.failure(),
+    stream: ({ params: error }) => this.connectivity.classify(error),
+  });
+
+  /** `undefined` while there is no failure, or while it is being classified. */
+  private readonly failureReason = computed<LoadErrorKind | undefined>(() => {
+    if (!this.failure()) {
+      return undefined;
+    }
+    if (this.failureKind.error()) {
+      return 'unavailable';
+    }
+    return this.failureKind.hasValue() ? this.failureKind.value() : undefined;
+  });
+
+  protected readonly state = computed<CityPageState>(() => {
+    const city = this.foundCity();
+    const forecast = this.lastForecast();
+    const reason = this.failureReason();
+    if (city && forecast) {
+      return {
+        kind: 'ready',
+        city,
+        forecast: toForecastView(forecast, this.now()),
+        refreshError: reason,
+      };
+    }
+    if (this.failure()) {
+      return reason ? { kind: 'error', reason } : { kind: 'loading' };
+    }
+    if (this.city.hasValue() && !this.city.value()) {
+      return { kind: 'not-found' };
+    }
+    return { kind: 'loading' };
+  });
+
+  /** "Одеська Область, Україна": tells apart cities with the same name. */
+  protected readonly place = computed(() => {
+    const city = this.foundCity();
+    return city ? [city.admin1, city.country].filter(Boolean).join(', ') : '';
+  });
+
+  constructor() {
+    effect(() => this.title.setTitle(pageTitle(this.state(), this.foundCity())));
+
+    const win = this.document.defaultView;
+    merge(interval(CLOCK_TICK_MS), fromEvent(this.document, 'visibilitychange'))
+      .pipe(takeUntilDestroyed())
+      .subscribe(() => {
+        this.now.set(Date.now());
+        this.refreshIfDue();
+      });
+    (win ? fromEvent(win, 'online') : EMPTY).pipe(takeUntilDestroyed()).subscribe(() => {
+      if (this.failure()) {
+        this.retry();
+      }
+    });
+  }
+
+  /** Repeats the request that failed (the city lookup or the forecast), else reloads the forecast. */
+  protected retry(): void {
+    this.lastRequestAt = Date.now();
+    if (this.city.error()) {
+      this.city.reload();
+    } else {
+      this.forecast.reload();
+    }
+  }
+
+  /** Reloads when the data is 15+ minutes old, the tab is visible and nothing is loading. */
+  private refreshIfDue(): void {
+    if (
+      this.document.visibilityState === 'visible' &&
+      Date.now() - this.lastRequestAt >= REFRESH_AFTER_MS &&
+      !this.city.isLoading() &&
+      !this.forecast.isLoading()
+    ) {
+      this.retry();
+    }
+  }
+}
+
+function pageTitle(state: CityPageState, city: City | undefined): string {
+  if (city) {
+    return `${city.name} — ${APP_TITLE}`;
+  }
+  if (state.kind === 'not-found') {
+    return `Місто не знайдено — ${APP_TITLE}`;
+  }
+  return APP_TITLE;
 }

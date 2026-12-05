@@ -1,0 +1,40 @@
+:host {
+  display: block;
+}
+
+.field {
+  width: 100%;
+}
+
+// We draw our own clear button with a bigger tap target; hide the browser's one.
+input[type='search']::-webkit-search-cancel-button,
+input[type='search']::-webkit-search-decoration {
+  appearance: none;
+}
+
+// Reserve the bar's height so the content below does not jump while loading.
+.progress {
+  height: 4px;
+  margin-block: 4px;
+}
+
+.message {
+  margin: 4px 4px 12px;
+  color: var(--mat-sys-on-surface-variant);
+  font: var(--mat-sys-body-medium);
+
+  &.error {
+    color: var(--mat-sys-error);
+  }
+}
+
+.retry {
+  margin-block-end: 12px;
+}
+
+.results {
+  padding: 0;
+  border: 1px solid var(--mat-sys-outline-variant);
+  border-radius: var(--mat-sys-corner-medium);
+  overflow: hidden;
+}

@@ -6,6 +6,11 @@ export interface City {
   readonly name: string;
   /** First-level region (oblast, state), e.g. "Одеська Область". Missing for some places. */
   readonly admin1?: string;
+  /**
+   * Second-level region (raion, county), e.g. "Баштанський район". Missing for many places and
+   * sometimes not translated. Only shown to tell apart places with the same name and region.
+   */
+  readonly admin2?: string;
   /** Country name, e.g. "Україна". Missing for some places. */
   readonly country?: string;
   /** ISO 3166-1 alpha-2 country code, e.g. "UA". */
@@ -26,6 +31,7 @@ export interface GeocodingApiLocation {
   country?: string;
   country_code?: string;
   admin1?: string;
+  admin2?: string;
 }
 
 /** Response of `/v1/search`. `results` is omitted when nothing matches. */
