@@ -10,18 +10,18 @@ There is no public link yet: tests run against the app on a local machine. TC-00
 Main: TCs that have the requirement in the **Requirement** field. Extra: in the **Also** field.
 Type: P (positive), N (negative), E (edge).
 
-| Requirement                                | Main TCs                                       | Extra TCs                              | Total | Negative/edge                                          |
-| ------------------------------------------ | ---------------------------------------------- | -------------------------------------- | ----- | ------------------------------------------------------ |
-| R1 public link (**stage 8**)               | TC-001                                         | —                                      | 1     | none (positive only)                                   |
-| R2 search in Ukrainian and English         | TC-002, TC-003, TC-004, TC-005, TC-041, TC-042 | TC-018, TC-043                         | 8     | TC-003, TC-004, TC-005, TC-018, TC-041, TC-042, TC-043 |
-| R3 several matches, user chooses           | TC-006, TC-007, TC-043                         | TC-015, TC-023, TC-042                 | 6     | TC-006, TC-007, TC-015, TC-042, TC-043                 |
-| R4 current weather and 7-day forecast      | TC-008, TC-009                                 | TC-023                                 | 3     | TC-009                                                 |
-| R5 city local time                         | TC-010, TC-011, TC-012                         | TC-006, TC-025, TC-026, TC-032         | 7     | TC-010, TC-011, TC-012                                 |
-| R6 favorites persist between visits        | TC-013, TC-014, TC-015, TC-016                 | TC-024, TC-027                         | 6     | TC-014, TC-015, TC-016                                 |
-| R7 clear message and retry                 | TC-017 … TC-022                                | TC-005, TC-025, TC-026, TC-028, TC-035 | 11    | all main                                               |
-| R8 usable on a phone                       | TC-023, TC-024, TC-038, TC-039, TC-040         | TC-037                                 | 6     | TC-024, TC-037, TC-038, TC-039, TC-040                 |
-| R9 saved forecast offline, «дані на HH:MM» | TC-025 … TC-028                                | TC-016, TC-040                         | 6     | TC-016, TC-028, TC-040                                 |
-| R10 city suggestion by geolocation         | TC-029 … TC-037                                | —                                      | 9     | TC-030 … TC-037                                        |
+| Requirement                                                                                             | Main TCs                                       | Extra TCs                              | Total | Negative/edge                                          |
+| ------------------------------------------------------------------------------------------------------- | ---------------------------------------------- | -------------------------------------- | ----- | ------------------------------------------------------ |
+| R1 public link (**stage 8**)                                                                            | TC-001                                         | —                                      | 1     | none (positive only)                                   |
+| R2 search in Ukrainian and English                                                                      | TC-002, TC-003, TC-004, TC-005, TC-041, TC-042 | TC-018, TC-043                         | 8     | TC-003, TC-004, TC-005, TC-018, TC-041, TC-042, TC-043 |
+| R3 several matches, user chooses                                                                        | TC-006, TC-007, TC-043                         | TC-015, TC-023, TC-042                 | 6     | TC-006, TC-007, TC-015, TC-042, TC-043                 |
+| R4 current weather and 7-day forecast                                                                   | TC-008, TC-009                                 | TC-023                                 | 3     | TC-009                                                 |
+| R5 city local time                                                                                      | TC-010, TC-011, TC-012                         | TC-006, TC-025, TC-026, TC-032         | 7     | TC-010, TC-011, TC-012                                 |
+| R6 favorites persist between visits                                                                     | TC-013, TC-014, TC-015, TC-016                 | TC-024, TC-027                         | 6     | TC-014, TC-015, TC-016                                 |
+| R7 clear message and retry                                                                              | TC-017 … TC-022                                | TC-005, TC-025, TC-026, TC-028, TC-035 | 11    | all main                                               |
+| R8 usable on a phone                                                                                    | TC-023, TC-024, TC-038, TC-039, TC-040         | TC-037                                 | 6     | TC-024, TC-037, TC-038, TC-039, TC-040                 |
+| R9 saved forecast offline, «дані на HH:MM»                                                              | TC-025 … TC-028                                | TC-016, TC-040                         | 6     | TC-016, TC-028, TC-040                                 |
+| R10 city suggestion by geolocation: suggests the user's city (name, region, country), wording not fixed | TC-029 … TC-037                                | —                                      | 9     | TC-030 … TC-037                                        |
 
 **Coverage:** each of R1–R10 has at least one TC as its main requirement. 43 TCs in total.
 
