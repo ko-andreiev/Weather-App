@@ -6,7 +6,16 @@
       "name": "app",
       "installMode": "prefetch",
       "resources": {
-        "files": ["/favicon.ico", "/index.html", "/manifest.webmanifest", "/*.css", "/*.js"]
+        "files": [
+          "/favicon.ico",
+          "/index.html",
+          "/manifest.webmanifest",
+          "/*.css",
+          "/*.js",
+          "/media/material-symbols-outlined-*.woff2",
+          "/media/roboto-cyrillic-wght-normal-*.woff2",
+          "/media/roboto-latin-wght-normal-*.woff2"
+        ]
       }
     },
     {

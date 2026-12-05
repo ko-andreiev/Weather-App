@@ -13,7 +13,8 @@ html {
         primary: mat.$azure-palette,
         tertiary: mat.$blue-palette,
       ),
-      typography: Roboto,
+      // Self-hosted variable Roboto (@fontsource-variable/roboto in angular.json "styles").
+      typography: 'Roboto Variable',
       density: 0,
     )
   );
@@ -32,4 +33,32 @@ body {
   color: var(--mat-sys-on-surface);
   font: var(--mat-sys-body-medium);
   overflow-wrap: anywhere;
+}
+
+// Material Symbols Outlined, self-hosted so icons show offline: only the icons the app uses, with
+// the FILL axis (filled star). Rebuild with `npm run icons` after adding an icon.
+@font-face {
+  font-family: 'Material Symbols Outlined';
+  font-style: normal;
+  font-weight: 400;
+  // Show nothing rather than the ligature text ("partly_cloudy_day") while the font loads.
+  font-display: block;
+  src: url('./fonts/material-symbols-outlined.woff2') format('woff2');
+}
+
+// The class <mat-icon> gets when Material Symbols is the font set (as in Google's own CSS).
+.material-symbols-outlined {
+  font-family: 'Material Symbols Outlined';
+  font-weight: normal;
+  font-style: normal;
+  font-size: 24px;
+  line-height: 1;
+  letter-spacing: normal;
+  text-transform: none;
+  display: inline-block;
+  white-space: nowrap;
+  word-wrap: normal;
+  direction: ltr;
+  font-feature-settings: 'liga';
+  -webkit-font-smoothing: antialiased;
 }
