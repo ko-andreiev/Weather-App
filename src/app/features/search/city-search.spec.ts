@@ -1,0 +1,179 @@
+import { HttpErrorResponse } from '@angular/common/http';
+import { ComponentFixture, TestBed } from '@angular/core/testing';
+import { provideRouter, Router } from '@angular/router';
+import { Subject } from 'rxjs';
+import { City } from '../../core/city.model';
+import { GeocodingClient } from '../../core/geocoding-client';
+import { CitySearch } from './city-search';
+import { SEARCH_DEBOUNCE_MS } from './city-search-state';
+
+const KYIV: City = {
+  id: 703448,
+  name: 'Київ',
+  admin1: 'Місто Київ',
+  country: 'Україна',
+  latitude: 50.45466,
+  longitude: 30.5238,
+  timezone: 'Europe/Kyiv',
+};
+const KYIV_MYKOLAIV: City = { ...KYIV, id: 707860, admin1: 'Миколаївська область' };
+const KYIV_ND: City = { ...KYIV, id: 5059437, admin1: 'Північна Дакота', country: 'США' };
+const NO_REGION: City = { ...KYIV, id: 1, name: 'Острів', admin1: undefined, country: undefined };
+
+/** A geocoding client whose responses the test sends by hand. */
+class FakeGeocodingClient {
+  readonly requests: { query: string; response: Subject<City[]> }[] = [];
+
+  search(query: string) {
+    const response = new Subject<City[]>();
+    this.requests.push({ query, response });
+    return response;
+  }
+
+  get last() {
+    return this.requests[this.requests.length - 1];
+  }
+}
+
+describe('CitySearch', () => {
+  let fixture: ComponentFixture<CitySearch>;
+  let geocoding: FakeGeocodingClient;
+  let element: HTMLElement;
+
+  beforeEach(async () => {
+    vi.useFakeTimers();
+    geocoding = new FakeGeocodingClient();
+    TestBed.configureTestingModule({
+      imports: [CitySearch],
+      providers: [
+        provideRouter([{ path: 'city/:id', component: CitySearch }]),
+        { provide: GeocodingClient, useValue: geocoding },
+      ],
+    });
+    fixture = TestBed.createComponent(CitySearch);
+    element = fixture.nativeElement as HTMLElement;
+    await render();
+  });
+
+  afterEach(() => {
+    vi.useRealTimers();
+  });
+
+  async function render(): Promise<void> {
+    fixture.detectChanges();
+    await fixture.whenStable();
+  }
+
+  const input = () => element.querySelector<HTMLInputElement>('input')!;
+  const message = () => element.querySelector('#city-search-message')!.textContent!.trim();
+  const items = () => Array.from(element.querySelectorAll<HTMLAnchorElement>('a[mat-list-item]'));
+  const retryButton = () =>
+    Array.from(element.querySelectorAll('button')).find((b) =>
+      b.textContent?.includes('Спробувати ще'),
+    );
+
+  const rowText = (row: HTMLElement) => [
+    row.querySelector('[matListItemTitle]')?.textContent?.trim(),
+    row.querySelector('[matListItemLine]')?.textContent?.trim(),
+  ];
+
+  async function type(text: string): Promise<void> {
+    input().value = text;
+    input().dispatchEvent(new Event('input'));
+    vi.advanceTimersByTime(SEARCH_DEBOUNCE_MS);
+    await render();
+  }
+
+  async function respond(cities: City[]): Promise<void> {
+    geocoding.last.response.next(cities);
+    geocoding.last.response.complete();
+    await render();
+  }
+
+  async function fail(status: number): Promise<void> {
+    geocoding.last.response.error(new HttpErrorResponse({ status }));
+    await render();
+  }
+
+  it('starts with a hint and a search field suited to phone keyboards', () => {
+    expect(message()).toContain('Введіть назву міста українською або англійською');
+    expect(input().type).toBe('search');
+    expect(input().getAttribute('enterkeyhint')).toBe('search');
+    expect(geocoding.requests).toEqual([]);
+  });
+
+  it('shows loading, then every match with region and country', async () => {
+    await type('Київ');
+    expect(geocoding.requests.map((r) => r.query)).toEqual(['Київ']);
+    expect(message()).toBe('Шукаємо «Київ»…');
+    expect(element.querySelector('mat-progress-bar')).not.toBeNull();
+
+    await respond([KYIV, KYIV_MYKOLAIV, KYIV_ND, NO_REGION]);
+    expect(element.querySelector('mat-progress-bar')).toBeNull();
+    expect(message()).toBe('Знайдено: 4. Оберіть своє місто.');
+    expect(items().map(rowText)).toEqual([
+      ['Київ', 'Місто Київ, Україна'],
+      ['Київ', 'Миколаївська область, Україна'],
+      ['Київ', 'Північна Дакота, США'],
+      ['Острів', undefined],
+    ]);
+  });
+
+  it('links each result to its city page', async () => {
+    await type('Київ');
+    await respond([KYIV, KYIV_ND]);
+    expect(items().map((a) => a.getAttribute('href'))).toEqual(['/city/703448', '/city/5059437']);
+
+    // The router schedules its work on real timers.
+    vi.useRealTimers();
+    items()[1].click();
+    await render();
+    expect(TestBed.inject(Router).url).toBe('/city/5059437');
+  });
+
+  it('says nothing was found for the query', async () => {
+    await type('zzzqqq');
+    await respond([]);
+    expect(message()).toContain('За запитом «zzzqqq» нічого не знайдено');
+    expect(items()).toEqual([]);
+    expect(retryButton()).toBeUndefined();
+  });
+
+  it('explains a lost connection and retries the same query', async () => {
+    await type('Київ');
+    await fail(0);
+    expect(message()).toBe("Немає з'єднання з інтернетом. Перевірте мережу і спробуйте ще.");
+
+    retryButton()!.click();
+    await render();
+    expect(geocoding.requests.map((r) => r.query)).toEqual(['Київ', 'Київ']);
+    expect(message()).toBe('Шукаємо «Київ»…');
+
+    await respond([KYIV]);
+    expect(retryButton()).toBeUndefined();
+    expect(items()).toHaveLength(1);
+  });
+
+  it('explains that the weather service does not respond', async () => {
+    await type('Київ');
+    await fail(503);
+    expect(message()).toBe('Сервіс погоди не відповідає. Спробуйте ще раз трохи згодом.');
+    expect(retryButton()).toBeDefined();
+  });
+
+  it('clears the field and returns to the hint', async () => {
+    await type('Київ');
+    await respond([KYIV]);
+
+    const clear = element.querySelector<HTMLButtonElement>('button[aria-label="Очистити пошук"]')!;
+    clear.click();
+    vi.advanceTimersByTime(SEARCH_DEBOUNCE_MS);
+    await render();
+
+    expect(input().value).toBe('');
+    expect(document.activeElement).toBe(input());
+    expect(items()).toEqual([]);
+    expect(message()).toContain('Введіть назву міста');
+    expect(element.querySelector('button[aria-label="Очистити пошук"]')).toBeNull();
+  });
+});

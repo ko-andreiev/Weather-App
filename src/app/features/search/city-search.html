@@ -1,0 +1,61 @@
+<form class="form" role="search" (submit)="onSubmit($event, input)">
+  <mat-form-field class="field" appearance="outline" subscriptSizing="dynamic">
+    <mat-label>Назва міста</mat-label>
+    <mat-icon matPrefix aria-hidden="true">search</mat-icon>
+    <input
+      #input
+      matInput
+      type="search"
+      name="city"
+      enterkeyhint="search"
+      autocomplete="off"
+      autocapitalize="words"
+      spellcheck="false"
+      maxlength="100"
+      aria-describedby="city-search-message"
+      [value]="text()"
+      (input)="onInput(input.value)"
+    />
+    @if (text()) {
+      <button
+        matIconSuffix
+        mat-icon-button
+        type="button"
+        aria-label="Очистити пошук"
+        (click)="clear(input)"
+      >
+        <mat-icon aria-hidden="true">close</mat-icon>
+      </button>
+    }
+  </mat-form-field>
+</form>
+
+<div class="progress">
+  @if (state().status === 'loading') {
+    <mat-progress-bar mode="indeterminate" aria-hidden="true" />
+  }
+</div>
+
+<p id="city-search-message" class="message" [class.error]="failed()" aria-live="polite">
+  {{ message() }}
+</p>
+
+@if (failed()) {
+  <button mat-flat-button type="button" class="retry" (click)="retry()">
+    <mat-icon aria-hidden="true">refresh</mat-icon>
+    Спробувати ще
+  </button>
+}
+
+@if (options().length) {
+  <mat-nav-list class="results" aria-label="Знайдені міста">
+    @for (option of options(); track option.id) {
+      <a mat-list-item [routerLink]="option.link">
+        <span matListItemTitle>{{ option.name }}</span>
+        @if (option.details) {
+          <span matListItemLine>{{ option.details }}</span>
+        }
+      </a>
+    }
+  </mat-nav-list>
+}
