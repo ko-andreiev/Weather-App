@@ -1,6 +1,114 @@
-<a mat-button routerLink="/">← До пошуку</a>
+<a mat-button class="back" routerLink="/">
+  <mat-icon aria-hidden="true">arrow_back</mat-icon>
+  До пошуку
+</a>
 
-<!-- Stage 3: city header, current weather and the 7-day forecast go here. -->
-<mat-card appearance="outlined">
-  <mat-card-content>Тут буде погода для міста #{{ id() }}.</mat-card-content>
-</mat-card>
+@if (foundCity(); as city) {
+  <header class="place">
+    <h1 class="city-name">{{ city.name }}</h1>
+    @if (place()) {
+      <p class="region">{{ place() }}</p>
+    }
+  </header>
+}
+
+@let view = state();
+@switch (view.kind) {
+  @case ('loading') {
+    <div class="loading" role="status">
+      <mat-progress-spinner mode="indeterminate" diameter="40" aria-hidden="true" />
+      <p>Завантажуємо погоду…</p>
+    </div>
+  }
+
+  @case ('not-found') {
+    <mat-card appearance="outlined" class="message" role="alert">
+      <mat-icon class="message-icon" aria-hidden="true">location_off</mat-icon>
+      <h1 class="message-title">Місто не знайдено</h1>
+      <p>Можливо, посилання застаріло або має помилку. Знайдіть місто через пошук.</p>
+      <a mat-flat-button routerLink="/">Шукати місто</a>
+    </mat-card>
+  }
+
+  @case ('error') {
+    <mat-card appearance="outlined" class="message" role="alert">
+      @if (view.reason === 'offline') {
+        <mat-icon class="message-icon" aria-hidden="true">wifi_off</mat-icon>
+        <h2 class="message-title">Немає з'єднання з інтернетом</h2>
+        <p>Перевірте підключення і спробуйте ще раз.</p>
+      } @else {
+        <mat-icon class="message-icon" aria-hidden="true">cloud_off</mat-icon>
+        <h2 class="message-title">Сервіс погоди не відповідає</h2>
+        <p>Спробуйте ще раз за хвилину.</p>
+      }
+      <button mat-flat-button type="button" (click)="retry()">Спробувати ще</button>
+    </mat-card>
+  }
+
+  @case ('ready') {
+    @let current = view.forecast.current;
+    <section class="current" aria-labelledby="current-title">
+      <h2 id="current-title" class="section-title">Зараз</h2>
+      <mat-card appearance="outlined">
+        <div class="now">
+          <mat-icon class="now-icon" aria-hidden="true">{{ current.icon }}</mat-icon>
+          <p class="now-temperature">{{ current.temperature }}</p>
+          <div class="now-text">
+            <p class="now-description">{{ current.description }}</p>
+            <p class="muted">Відчувається як {{ current.feelsLike }}</p>
+          </div>
+        </div>
+        <dl class="details">
+          <div>
+            <dt>Вітер</dt>
+            <dd>{{ current.wind }}</dd>
+          </div>
+          <div>
+            <dt>Вологість</dt>
+            <dd>{{ current.humidity }}</dd>
+          </div>
+          <div>
+            <dt>Станом на</dt>
+            <dd>
+              <span class="reading-time">{{ current.time }}</span>
+              <span class="local-note muted">місцевого часу</span>
+            </dd>
+          </div>
+        </dl>
+      </mat-card>
+    </section>
+
+    <section class="days" aria-labelledby="days-title">
+      <h2 id="days-title" class="section-title">Прогноз на 7 днів</h2>
+      <mat-card appearance="outlined">
+        <ol class="day-list">
+          @for (day of view.forecast.days; track day.date) {
+            <li class="day">
+              <div class="day-when">
+                <span class="day-label">{{ day.label }}</span>
+                <span class="day-date muted">{{ day.dateText }}</span>
+              </div>
+              <mat-icon class="day-icon" aria-hidden="true">{{ day.icon }}</mat-icon>
+              <span class="day-description">{{ day.description }}</span>
+              <span class="day-precipitation" [class.muted]="day.dry">
+                <span class="sr-only">Опади:</span>
+                {{ day.precipitation }}
+                @if (day.precipitationChance) {
+                  <span class="muted day-chance">
+                    <span class="sr-only">ймовірність</span> {{ day.precipitationChance }}
+                  </span>
+                }
+              </span>
+              <span class="day-temperatures">
+                <span class="sr-only">Максимум</span>
+                <span class="day-max">{{ day.max }}</span>
+                <span class="sr-only">мінімум</span>
+                <span class="day-min muted">{{ day.min }}</span>
+              </span>
+            </li>
+          }
+        </ol>
+      </mat-card>
+    </section>
+  }
+}
