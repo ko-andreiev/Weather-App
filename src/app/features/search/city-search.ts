@@ -11,6 +11,7 @@ import { Subject, tap } from 'rxjs';
 import { City } from '../../core/city.model';
 import { Connectivity } from '../../core/connectivity';
 import { GeocodingClient } from '../../core/geocoding-client';
+import { labelCities } from '../../shared/city-label';
 import { cityLink } from '../city/city-link';
 import { IDLE, MIN_QUERY_LENGTH, SearchState, citySearchStates } from './city-search-state';
 
@@ -126,22 +127,14 @@ export class CitySearch {
 }
 
 function toOptions(cities: readonly City[]): CityOption[] {
-  const place = (city: City) => [city.admin1, city.country].filter(Boolean).join(', ');
-  const counts = new Map<string, number>();
-  for (const city of cities) {
-    const key = `${city.name}|${place(city)}`;
-    counts.set(key, (counts.get(key) ?? 0) + 1);
-  }
-  return cities.map((city) => {
-    const ambiguous = (counts.get(`${city.name}|${place(city)}`) ?? 0) > 1;
-    return {
-      id: city.id,
-      name: city.name,
-      district: ambiguous ? city.admin2 : undefined,
-      details: place(city),
-      link: cityLink(city.id),
-    };
-  });
+  const labels = labelCities(cities);
+  return cities.map((city, i) => ({
+    id: city.id,
+    name: labels[i].name,
+    district: labels[i].district,
+    details: labels[i].place,
+    link: cityLink(city.id),
+  }));
 }
 
 function describe(state: SearchState): string {

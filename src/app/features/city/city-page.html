@@ -4,11 +4,25 @@
 </a>
 
 @if (foundCity(); as city) {
+  @let favoriteLabel = isFavorite() ? 'Прибрати з обраних' : 'Додати в обрані';
   <header class="place">
-    <h1 class="city-name">{{ city.name }}</h1>
-    @if (place()) {
-      <p class="region">{{ place() }}</p>
-    }
+    <div class="place-text">
+      <h1 class="city-name">{{ city.name }}</h1>
+      @if (place()) {
+        <p class="region">{{ place() }}</p>
+      }
+    </div>
+    <button
+      mat-icon-button
+      type="button"
+      class="favorite"
+      [class.favorite-on]="isFavorite()"
+      [attr.aria-label]="favoriteLabel"
+      [matTooltip]="favoriteLabel"
+      (click)="toggleFavorite(city)"
+    >
+      <mat-icon aria-hidden="true">star</mat-icon>
+    </button>
   </header>
 }
 

@@ -1,3 +1,4 @@
+import { LiveAnnouncer } from '@angular/cdk/a11y';
 import {
   Component,
   DOCUMENT,
@@ -14,14 +15,17 @@ import { MatButtonModule } from '@angular/material/button';
 import { MatCardModule } from '@angular/material/card';
 import { MatIconModule } from '@angular/material/icon';
 import { MatProgressSpinnerModule } from '@angular/material/progress-spinner';
+import { MatTooltipModule } from '@angular/material/tooltip';
 import { Title } from '@angular/platform-browser';
 import { RouterLink } from '@angular/router';
 import { EMPTY, fromEvent, interval, merge } from 'rxjs';
 import { City } from '../../core/city.model';
 import { Connectivity, LoadErrorKind } from '../../core/connectivity';
+import { Favorites } from '../../core/favorites';
 import { forecastResource } from '../../core/forecast-client';
 import { Forecast } from '../../core/forecast.model';
 import { GeocodingClient } from '../../core/geocoding-client';
+import { cityPlace } from '../../shared/city-label';
 import { ForecastView, toForecastView } from './forecast-view';
 
 /** What the page shows. Exactly one state at a time. */
@@ -56,7 +60,14 @@ export const REFRESH_AFTER_MS = 15 * 60_000;
  */
 @Component({
   selector: 'app-city-page',
-  imports: [RouterLink, MatButtonModule, MatCardModule, MatIconModule, MatProgressSpinnerModule],
+  imports: [
+    RouterLink,
+    MatButtonModule,
+    MatCardModule,
+    MatIconModule,
+    MatProgressSpinnerModule,
+    MatTooltipModule,
+  ],
   templateUrl: './city-page.html',
   styleUrl: './city-page.scss',
 })
@@ -65,6 +76,8 @@ export class CityPage {
   private readonly connectivity = inject(Connectivity);
   private readonly title = inject(Title);
   private readonly document = inject(DOCUMENT);
+  private readonly favorites = inject(Favorites);
+  private readonly announcer = inject(LiveAnnouncer);
 
   /** Open-Meteo geocoding id from the route; `NaN` when the URL segment is not a number. */
   readonly id = input.required({ transform: numberAttribute });
@@ -148,7 +161,13 @@ export class CityPage {
   /** "Одеська Область, Україна": tells apart cities with the same name. */
   protected readonly place = computed(() => {
     const city = this.foundCity();
-    return city ? [city.admin1, city.country].filter(Boolean).join(', ') : '';
+    return city ? cityPlace(city) : '';
+  });
+
+  /** Whether the shown city is a favorite; drives the star in the header. */
+  protected readonly isFavorite = computed(() => {
+    const city = this.foundCity();
+    return city ? this.favorites.has(city.id) : false;
   });
 
   constructor() {
@@ -176,6 +195,14 @@ export class CityPage {
     } else {
       this.forecast.reload();
     }
+  }
+
+  /** The star: adds the city to favorites or removes it, and tells screen readers. */
+  protected toggleFavorite(city: City): void {
+    this.favorites.toggle(city);
+    void this.announcer.announce(
+      this.favorites.has(city.id) ? 'Додано в обрані' : 'Прибрано з обраних',
+    );
   }
 
   /** Reloads when the data is 15+ minutes old, the tab is visible and nothing is loading. */
