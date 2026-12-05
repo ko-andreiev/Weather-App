@@ -1,3 +1,9 @@
+@if (unreadable()) {
+  <p class="unreadable" role="status">
+    Не вдалося прочитати збережені обрані міста. Додайте їх знову через пошук.
+  </p>
+}
+
 @if (rows().length) {
   <mat-nav-list class="list" aria-label="Обрані міста">
     @for (row of rows(); track row.city.id) {

@@ -4,6 +4,7 @@ import { TestBed } from '@angular/core/testing';
 import { provideRouter, Router, withComponentInputBinding } from '@angular/router';
 import { RouterTestingHarness } from '@angular/router/testing';
 import { App } from './app';
+import { provideIcons } from './shared/icons';
 import { routes } from './app.routes';
 import { CityPage } from './features/city/city-page';
 import { HomePage } from './features/home/home-page';
@@ -46,6 +47,31 @@ describe('routes', () => {
     const harness = await RouterTestingHarness.create();
     const page = await harness.navigateByUrl('/city/698740', CityPage);
     expect(page.id()).toBe(698740);
+  });
+
+  describe('the offline banner', () => {
+    beforeEach(() => {
+      vi.spyOn(navigator, 'onLine', 'get').mockReturnValue(false);
+      TestBed.configureTestingModule({ providers: [provideIcons()] });
+    });
+    afterEach(() => vi.restoreAllMocks());
+
+    /** Not `whenStable()`: the city page keeps its city lookup open. */
+    async function bannerText(url: string): Promise<string> {
+      const fixture = TestBed.createComponent(App);
+      await TestBed.inject(Router).navigateByUrl(url);
+      TestBed.tick();
+      const banner = (fixture.nativeElement as HTMLElement).querySelector('app-offline-banner');
+      return banner?.textContent ?? '';
+    }
+
+    it('shows on the home page while offline', async () => {
+      expect(await bannerText('/')).toContain("Немає з'єднання з інтернетом");
+    });
+
+    it('stays hidden on the city page, which has its own notice', async () => {
+      expect(await bannerText('/city/698740')).toBe('');
+    });
   });
 
   it('redirects unknown URLs home', async () => {

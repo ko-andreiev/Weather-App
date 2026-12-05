@@ -1,4 +1,5 @@
 import { Routes } from '@angular/router';
+import { PAGE_SHOWS_OFFLINE } from './features/offline/offline-banner';
 
 export const routes: Routes = [
   {
@@ -13,6 +14,8 @@ export const routes: Routes = [
     // works and the URL stays short. Build links with `cityLink()` from `features/city/city-link`.
     path: 'city/:id',
     title: 'Погода',
+    // The page shows its own "no internet" notice with the saved forecast.
+    data: { [PAGE_SHOWS_OFFLINE]: true },
     loadComponent: () => import('./features/city/city-page').then((m) => m.CityPage),
   },
   { path: '**', redirectTo: '' },

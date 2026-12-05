@@ -120,12 +120,21 @@ describe('Favorites', () => {
     expect(favorites.list()).toEqual([]);
   });
 
-  it('starts empty from corrupted storage, then saves over it', () => {
+  it('starts empty from corrupted storage, says so, then saves over it', () => {
     storage.setItem(KEY, '{"version":1,"items":[{"id":');
     const favorites = create();
     expect(favorites.list()).toEqual([]);
+    expect(favorites.unreadable()).toBe(true);
     favorites.add(TOKYO);
     expect(stored()).toEqual({ version: 1, items: [TOKYO] });
+    expect(favorites.unreadable()).toBe(false);
+  });
+
+  it('does not report readable or missing favorites as unreadable', () => {
+    expect(create().unreadable()).toBe(false);
+    TestBed.resetTestingModule();
+    storage.setItem(KEY, JSON.stringify({ version: 1, items: [TOKYO] }));
+    expect(create().unreadable()).toBe(false);
   });
 
   it('starts empty from an unknown schema version', () => {

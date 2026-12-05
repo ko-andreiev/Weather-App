@@ -1,0 +1,10 @@
+@if (visible()) {
+  <div class="banner">
+    <mat-icon class="icon" aria-hidden="true" svgIcon="wifi_off" />
+    <div class="text">
+      <p class="title">Немає з'єднання з інтернетом</p>
+      <p>Пошук і оновлення погоди запрацюють, щойно з'явиться зв'язок.</p>
+    </div>
+    <button mat-button type="button" (click)="retry()">Спробувати ще</button>
+  </div>
+}
