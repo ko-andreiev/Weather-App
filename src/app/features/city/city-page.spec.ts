@@ -1,4 +1,4 @@
-import { provideHttpClient } from '@angular/common/http';
+import { provideHttpClient, withFetch } from '@angular/common/http';
 import { HttpTestingController, provideHttpClientTesting } from '@angular/common/http/testing';
 import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { Title } from '@angular/platform-browser';
@@ -8,6 +8,9 @@ import { Favorites } from '../../core/favorites';
 import { FORECAST_API_URL, parseForecast } from '../../core/forecast-client';
 import { GEOCODING_API_URL, toCity } from '../../core/geocoding-client';
 import { SavedForecasts } from '../../core/saved-forecasts';
+import { API_TIMEOUT_MS } from '../../core/api-timeout';
+import { PROBE_TIMEOUT_MS } from '../../core/connectivity';
+import { jsonResponse, stubFetch } from '../../core/testing/fake-fetch';
 import { MemoryStorage } from '../../core/testing/memory-storage';
 import { BROWSER_STORAGE } from '../../core/versioned-list-store';
 import { CLOCK_TICK_MS, CityPage, REFRESH_AFTER_MS } from './city-page';
@@ -610,5 +613,78 @@ describe('CityPage', () => {
       await settle();
       expect(element().querySelectorAll('.day')).toHaveLength(7);
     });
+  });
+});
+
+/**
+ * A weak or captive network: requests neither answer nor fail. The real fetch backend runs
+ * against a stubbed `fetch`, with fake time, so the request timeouts really fire.
+ */
+describe('CityPage on a network that never answers', () => {
+  let fixture: ComponentFixture<CityPage>;
+
+  beforeEach(() => {
+    vi.useFakeTimers();
+    vi.setSystemTime(NOW);
+    TestBed.configureTestingModule({
+      providers: [
+        provideHttpClient(withFetch()),
+        provideRouter([]),
+        { provide: BROWSER_STORAGE, useValue: new MemoryStorage() },
+      ],
+    });
+  });
+
+  afterEach(() => {
+    fixture?.destroy();
+    vi.unstubAllGlobals();
+    vi.useRealTimers();
+  });
+
+  /** Geocoding answers, the forecast and our own server hang. */
+  async function openTokyoWithForecastHanging(): Promise<void> {
+    stubFetch((url) => (url.startsWith(GEOCODING_API_URL) ? jsonResponse(TOKYO_LOCATION) : 'hang'));
+    fixture = TestBed.createComponent(CityPage);
+    fixture.componentRef.setInput('id', '1850147');
+    await advance(0);
+  }
+
+  async function advance(ms: number): Promise<void> {
+    await vi.advanceTimersByTimeAsync(ms);
+    TestBed.tick();
+  }
+
+  function text(selector: string): string {
+    const element = fixture.nativeElement as HTMLElement;
+    return element.querySelector(selector)?.textContent?.replace(/\s+/g, ' ').trim() ?? '';
+  }
+
+  it('stops loading and shows the saved forecast, then says there is no internet', async () => {
+    TestBed.inject(SavedForecasts).save(
+      toCity(TOKYO_LOCATION),
+      parseForecast(TOKYO_RESPONSE),
+      NOW - 3_600_000,
+    );
+    await openTokyoWithForecastHanging();
+    expect(text('[role="status"]')).toContain('Завантажуємо погоду');
+
+    await advance(API_TIMEOUT_MS);
+    expect(text('[role="status"]')).toBe('');
+    expect(text('.now-temperature')).toBe('0°');
+
+    await advance(PROBE_TIMEOUT_MS);
+    expect(text('.stale-text')).toBe(
+      "Не вдалося оновити: немає з'єднання з інтернетом. Показано дані на 00:30.",
+    );
+  });
+
+  it('shows the no-internet message instead of loading forever when nothing is saved', async () => {
+    await openTokyoWithForecastHanging();
+    await advance(API_TIMEOUT_MS);
+    await advance(PROBE_TIMEOUT_MS);
+
+    expect(text('[role="status"]')).toBe('');
+    expect(text('.message')).toContain("Немає з'єднання з інтернетом");
+    expect(text('.message')).toContain('Спробувати ще');
   });
 });

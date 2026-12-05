@@ -1,8 +1,8 @@
 import { HttpErrorResponse, provideHttpClient } from '@angular/common/http';
 import { HttpTestingController, provideHttpClientTesting } from '@angular/common/http/testing';
 import { TestBed } from '@angular/core/testing';
-import { firstValueFrom } from 'rxjs';
-import { CONNECTIVITY_PROBE_URL, Connectivity } from './connectivity';
+import { TimeoutError, firstValueFrom } from 'rxjs';
+import { CONNECTIVITY_PROBE_URL, Connectivity, PROBE_TIMEOUT_MS } from './connectivity';
 
 describe('Connectivity', () => {
   let connectivity: Connectivity;
@@ -28,6 +28,7 @@ describe('Connectivity', () => {
     expect(req.request.method).toBe('HEAD');
     expect(req.request.params.get('ngsw-bypass')).toBe('true');
     expect(req.request.cache).toBe('no-store');
+    expect(req.request.timeout).toBe(PROBE_TIMEOUT_MS);
     return req;
   }
 
@@ -76,6 +77,12 @@ describe('Connectivity', () => {
     );
     expectProbe().flush('');
     expect(await gatewayTimeout).toBe('unavailable');
+  });
+
+  it('probes when an RxJS timeout() gave up waiting (e.g. the city search)', async () => {
+    const kind = firstValueFrom(connectivity.classify(new TimeoutError()));
+    expectProbe().error(new ProgressEvent('error'));
+    expect(await kind).toBe('offline');
   });
 
   it('says offline when our own server cannot be reached either', async () => {

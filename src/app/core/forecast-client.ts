@@ -1,4 +1,5 @@
 import { HttpResourceRef, HttpResourceRequest, httpResource } from '@angular/common/http';
+import { API_TIMEOUT_MS } from './api-timeout';
 import { Coordinates, Forecast, ForecastApiResponse } from './forecast.model';
 
 export const FORECAST_API_URL = 'https://api.open-meteo.com/v1/forecast';
@@ -42,10 +43,14 @@ export function forecastResource(
   );
 }
 
-/** The Open-Meteo request: city-local times (`timezone=auto`), wind in m/s. */
+/**
+ * The Open-Meteo request: city-local times (`timezone=auto`), wind in m/s. Fails after
+ * `API_TIMEOUT_MS` without an answer.
+ */
 export function forecastRequest({ latitude, longitude }: Coordinates): HttpResourceRequest {
   return {
     url: FORECAST_API_URL,
+    timeout: API_TIMEOUT_MS,
     params: {
       latitude,
       longitude,
