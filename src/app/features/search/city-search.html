@@ -1,7 +1,7 @@
 <form class="form" role="search" (submit)="onSubmit($event, input)">
   <mat-form-field class="field" appearance="outline" subscriptSizing="dynamic">
     <mat-label>Назва міста</mat-label>
-    <mat-icon matPrefix aria-hidden="true">search</mat-icon>
+    <mat-icon matPrefix aria-hidden="true" svgIcon="search" />
     <input
       #input
       matInput
@@ -24,7 +24,7 @@
         aria-label="Очистити пошук"
         (click)="clear(input)"
       >
-        <mat-icon aria-hidden="true">close</mat-icon>
+        <mat-icon aria-hidden="true" svgIcon="close" />
       </button>
     }
   </mat-form-field>
@@ -42,7 +42,7 @@
 
 @if (failed()) {
   <button mat-flat-button type="button" class="retry" (click)="retry()">
-    <mat-icon aria-hidden="true">refresh</mat-icon>
+    <mat-icon aria-hidden="true" svgIcon="refresh" />
     Спробувати ще
   </button>
 }

@@ -1,5 +1,5 @@
 <a mat-button class="back" routerLink="/">
-  <mat-icon aria-hidden="true">arrow_back</mat-icon>
+  <mat-icon aria-hidden="true" svgIcon="arrow_back" />
   До пошуку
 </a>
 
@@ -21,7 +21,7 @@
       [matTooltip]="favoriteLabel"
       (click)="toggleFavorite(city)"
     >
-      <mat-icon aria-hidden="true">star</mat-icon>
+      <mat-icon aria-hidden="true" [svgIcon]="isFavorite() ? 'star_filled' : 'star'" />
     </button>
   </header>
 }
@@ -37,7 +37,7 @@
 
   @case ('not-found') {
     <mat-card appearance="outlined" class="message" role="alert">
-      <mat-icon class="message-icon" aria-hidden="true">location_off</mat-icon>
+      <mat-icon class="message-icon" aria-hidden="true" svgIcon="location_off" />
       <h1 class="message-title">Місто не знайдено</h1>
       <p>Можливо, посилання застаріло або має помилку. Знайдіть місто через пошук.</p>
       <a mat-flat-button routerLink="/">Шукати місто</a>
@@ -47,11 +47,11 @@
   @case ('error') {
     <mat-card appearance="outlined" class="message" role="alert">
       @if (view.reason === 'offline') {
-        <mat-icon class="message-icon" aria-hidden="true">wifi_off</mat-icon>
+        <mat-icon class="message-icon" aria-hidden="true" svgIcon="wifi_off" />
         <h2 class="message-title">Немає з'єднання з інтернетом</h2>
         <p>Перевірте підключення і спробуйте ще раз.</p>
       } @else {
-        <mat-icon class="message-icon" aria-hidden="true">cloud_off</mat-icon>
+        <mat-icon class="message-icon" aria-hidden="true" svgIcon="cloud_off" />
         <h2 class="message-title">Сервіс погоди не відповідає</h2>
         <p>Спробуйте ще раз за хвилину.</p>
       }
@@ -64,12 +64,12 @@
     @if (view.refreshError) {
       <div class="stale" role="alert">
         @if (view.refreshError === 'offline') {
-          <mat-icon class="stale-icon" aria-hidden="true">wifi_off</mat-icon>
+          <mat-icon class="stale-icon" aria-hidden="true" svgIcon="wifi_off" />
           <p class="stale-text">
             Не вдалося оновити: немає з'єднання з інтернетом. Показано дані на {{ current.asOf }}.
           </p>
         } @else {
-          <mat-icon class="stale-icon" aria-hidden="true">cloud_off</mat-icon>
+          <mat-icon class="stale-icon" aria-hidden="true" svgIcon="cloud_off" />
           <p class="stale-text">
             Не вдалося оновити: сервіс погоди не відповідає. Показано дані на {{ current.asOf }}.
           </p>
@@ -86,7 +86,7 @@
       <h2 id="current-title" class="section-title">Зараз</h2>
       <mat-card appearance="outlined">
         <div class="now">
-          <mat-icon class="now-icon" aria-hidden="true">{{ current.icon }}</mat-icon>
+          <mat-icon class="now-icon" aria-hidden="true" [svgIcon]="current.icon" />
           <p class="now-temperature">{{ current.temperature }}</p>
           <div class="now-text">
             <p class="now-description">{{ current.description }}</p>
@@ -123,7 +123,7 @@
                 <span class="day-label">{{ day.label }}</span>
                 <span class="day-date muted">{{ day.dateText }}</span>
               </div>
-              <mat-icon class="day-icon" aria-hidden="true">{{ day.icon }}</mat-icon>
+              <mat-icon class="day-icon" aria-hidden="true" [svgIcon]="day.icon" />
               <span class="day-description">{{ day.description }}</span>
               <span class="day-precipitation" [class.muted]="day.dry">
                 <span class="sr-only">Опади:</span>

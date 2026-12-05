@@ -1,21 +1,23 @@
+import { IconName } from './icons';
+
 /**
  * WMO weather interpretation codes (as used by Open-Meteo `weather_code`) → Ukrainian text and
- * a Material Symbols icon name. Codes: https://open-meteo.com/en/docs ("WMO Weather
+ * an icon name from `icons.ts`. Codes: https://open-meteo.com/en/docs ("WMO Weather
  * interpretation codes").
  */
 
 export interface WeatherDescription {
   /** Ukrainian text for users, e.g. "Невеликий дощ". */
   readonly label: string;
-  /** Material Symbols (Outlined) ligature, e.g. "rainy". */
-  readonly icon: string;
+  /** Registered SVG icon, e.g. "rainy". */
+  readonly icon: IconName;
 }
 
 interface WeatherCodeEntry {
   readonly label: string;
-  readonly icon: string;
+  readonly icon: IconName;
   /** Icon at night, when it differs (sun → moon). */
-  readonly nightIcon?: string;
+  readonly nightIcon?: IconName;
 }
 
 /** Every code Open-Meteo documents. Other values in 0–99 exist in WMO 4677 but are not sent. */
