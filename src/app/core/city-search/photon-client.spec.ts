@@ -46,7 +46,7 @@ describe('PhotonClient', () => {
     });
 
     expect(await result).toEqual([
-      { name: 'Kyiv', latitude: 50.4500336, longitude: 30.5241361, major: true },
+      { name: 'Kyiv', latitude: 50.4500336, longitude: 30.5241361, osmPlace: 'city' },
     ]);
   });
 
@@ -65,7 +65,7 @@ describe('PhotonClient', () => {
 });
 
 describe('toPlaceHits', () => {
-  it('marks cities and towns as major, keeps Photon order', () => {
+  it('keeps the OpenStreetMap place type and Photon order', () => {
     const hit = (name: string, osm_value: string) => ({
       geometry: { coordinates: [1, 2] },
       properties: { name, osm_value },
@@ -79,12 +79,12 @@ describe('toPlaceHits', () => {
           hit('Lemberg', 'town'),
           hit('Tokio', 'village'),
         ],
-      }).map(({ name, major }) => [name, major]),
+      }).map(({ name, osmPlace }) => [name, osmPlace]),
     ).toEqual([
-      ['Tokyo', false],
-      ['Toki', true],
-      ['Lemberg', true],
-      ['Tokio', false],
+      ['Tokyo', 'province'],
+      ['Toki', 'city'],
+      ['Lemberg', 'town'],
+      ['Tokio', 'village'],
     ]);
   });
 

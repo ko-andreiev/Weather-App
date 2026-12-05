@@ -42,9 +42,9 @@ export function photonHit(
   name: string,
   latitude: number,
   longitude: number,
-  major = true,
+  osmPlace = 'city',
 ): PlaceHit {
-  return { name, latitude, longitude, major };
+  return { name, latitude, longitude, osmPlace };
 }
 
 // Real Open-Meteo answers, first hits, checked on 2026-12-05.
@@ -89,6 +89,27 @@ export const KYIV_RESULTS: City[] = [
   KYIV_VILLAGE,
 ];
 
+/**
+ * Open-Meteo's whole answer to «Kyiv» (issue #30): districts and a quarter (`PPLX`) and airports
+ * among the settlements.
+ */
+export const KYIV_ALL_RESULTS: City[] = [
+  KYIV_CAPITAL,
+  place(13680589, 'Київський район', 'PPLX', 182900, 50.045, 36.289, 'Харківська Область'),
+  KYIV_VILLAGE,
+  place(13561145, 'Київський район', 'PPLX', 139177, 48.046, 37.776, 'Донецька Область'),
+  place(11566495, 'Kyyivka', 'PPL', 325, 46.217, 32.53, 'Херсонська область'),
+  place(13561778, 'Київський район', 'PPLX', 110600, 49.609, 34.529, 'Полтавська область'),
+  place(700711, 'Київське', 'PPL', 76, 51.697, 33.345, 'Сумська Область'),
+  place(8630638, 'Kyyivs’ke', 'PPL', 34, 50.329, 33.909, 'Полтавська область'),
+  place(705710, 'Kiyivs’ke', 'PPL', undefined, 48.134, 35.593, 'Дніпропетровська область'),
+  place(705718, 'Kyyivets’', 'PPL', undefined, 49.432, 24.037, 'Львівська Область'),
+  place(9187126, 'Kyivs’ke', 'PPL', undefined, 47.959, 35.995, 'Запорізька область'),
+  place(13645652, 'Київський квартал', 'PPLX', 1800, 51.52, 30.75, 'Київська область'),
+  place(6300952, 'Міжнародний аеропорт Бориспіль', 'AIRP', undefined, 50.345, 30.895),
+  place(6300960, 'Міжнародний аеропорт «Київ» (Жуляни)', 'AIRP', undefined, 50.402, 30.45),
+];
+
 /** «Kiev»: small places, no capital. */
 export const KIEV_RESULTS: City[] = [
   place(827619, 'Kiev', 'PPL', 1, 59.599, 55.208, 'Пермський край'),
@@ -119,29 +140,29 @@ export const LEMBERG_RESULTS: City[] = [
 
 export const PHOTON_KIEV: PlaceHit[] = [
   photonHit('Kyiv', 50.4500336, 30.5241361),
-  photonHit('Kieve', 53.2747285, 12.5951417, false),
-  photonHit('Kievskoye', 43.705, 44.645, false),
+  photonHit('Kieve', 53.2747285, 12.5951417, 'village'),
+  photonHit('Kievskoye', 43.705, 44.645, 'village'),
   photonHit('Kiel', 54.3227085, 10.135555),
 ];
 
 export const PHOTON_TOKIO: PlaceHit[] = [
-  photonHit('Tokyo', 35.6768601, 139.7638947, false), // place=province
-  photonHit('Tokio', -8.4056507, 147.1551164, false),
+  photonHit('Tokyo', 35.6768601, 139.7638947, 'province'),
+  photonHit('Tokio', -8.4056507, 147.1551164, 'village'),
   photonHit('Toki', 35.352, 137.183),
 ];
 
 export const PHOTON_LEMBERG: PlaceHit[] = [
-  photonHit('Lemberg', 49.0006115, 7.3788996, false),
-  photonHit('Lemberg', 49.1711784, 7.6545316, false),
-  photonHit('Lemberg', 50.7256889, -103.2045147),
-  photonHit('Lemberge', 50.978, 3.771, false),
+  photonHit('Lemberg', 49.0006115, 7.3788996, 'village'),
+  photonHit('Lemberg', 49.1711784, 7.6545316, 'village'),
+  photonHit('Lemberg', 50.7256889, -103.2045147, 'town'),
+  photonHit('Lemberge', 50.978, 3.771, 'village'),
   photonHit('Lviv', 49.842, 24.032),
 ];
 
 export const PHOTON_KYIV: PlaceHit[] = [
   photonHit('Kyiv', 50.4500336, 30.5241361),
-  photonHit('Kyivets', 49.432419, 24.037952, false),
-  photonHit('Kyivske', 47.3337322, 32.6252742, false),
+  photonHit('Kyivets', 49.432419, 24.037952, 'village'),
+  photonHit('Kyivske', 47.3337322, 32.6252742, 'village'),
 ];
 
 export const KAMIANETS = place(

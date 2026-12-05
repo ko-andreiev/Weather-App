@@ -22,6 +22,7 @@ import {
   KHARKOV_RESULTS,
   KIEL,
   KIEV_RESULTS,
+  HASKOVO,
   KYIV_CAPITAL,
   KYIV_RESULTS,
   LEMBERG_RESULTS,
@@ -33,6 +34,7 @@ import {
   PHOTON_KYIV,
   PHOTON_LEMBERG,
   PHOTON_TOKIO,
+  photonHit,
   TOKIO_RESULTS,
   TOKYO_CAPITAL,
   TOKYO_RESULTS,
@@ -127,6 +129,21 @@ describe('CityFinder', () => {
       expect(openMeteoCalls).toContainEqual(['Kharkiv', RESOLVE_SEARCH_COUNT]);
     });
 
+    it('puts Харків first for «Kharkov» and leaves out Haskovo, a fuzzy spelling (#30)', async () => {
+      const cities = await search('Kharkov');
+
+      expect(cities[0]).toBe(KHARKIV);
+      expect(cities).not.toContain(HASKOVO);
+      expect(openMeteoCalls).not.toContainEqual(['Haskovo', RESOLVE_SEARCH_COUNT]);
+    });
+
+    it('leaves out Kiel, a fuzzy spelling, for «Kiev» (#30)', async () => {
+      const cities = await search('Kiev');
+
+      expect(cities[0]).toBe(KYIV_CAPITAL);
+      expect(cities).not.toContain(KIEL);
+    });
+
     it('finds Львів for «Lemberg»', async () => {
       const cities = await search('Lemberg');
 
@@ -143,15 +160,31 @@ describe('CityFinder', () => {
     expect(openMeteoCalls[0]).toEqual(['Kiev', OPEN_METEO_SEARCH_COUNT]);
   });
 
-  it(`sends at most ${MAX_PHOTON_LOOKUPS} extra Open-Meteo searches, for cities and towns only`, async () => {
+  it("looks up only Photon's first hit when it is also its first city («Kiev»)", async () => {
     await search('Kiev');
 
-    // Kyiv (Photon's best hit) and Kiel (a city); Kieve is already among the Open-Meteo hits,
-    // Kievskoye is a village.
+    // Kieve and Kievskoye are villages, Kiel a fuzzy spelling.
     expect(openMeteoCalls).toEqual([
       ['Kiev', OPEN_METEO_SEARCH_COUNT],
       ['Kyiv', RESOLVE_SEARCH_COUNT],
-      ['Kiel', RESOLVE_SEARCH_COUNT],
+    ]);
+  });
+
+  it(`sends at most ${MAX_PHOTON_LOOKUPS} extra Open-Meteo searches: Photon's first hit and first city`, async () => {
+    photon = () =>
+      of([
+        photonHit('Kievka', 10, 10, 'village'),
+        photonHit('Kievsk', 20, 20, 'town'),
+        photonHit('Kievgrad', 30, 30),
+        photonHit('Kievopol', 40, 40),
+      ]);
+
+    await search('Kiev');
+
+    expect(openMeteoCalls).toEqual([
+      ['Kiev', OPEN_METEO_SEARCH_COUNT],
+      ['Kievka', RESOLVE_SEARCH_COUNT],
+      ['Kievgrad', RESOLVE_SEARCH_COUNT],
     ]);
   });
 
@@ -173,7 +206,7 @@ describe('CityFinder', () => {
     const cities = await search('Kyiv');
 
     expect(cities.filter((city) => city.id === KYIV_CAPITAL.id)).toHaveLength(1);
-    expect(cities.map((city) => city.id)).toEqual([703448, 13680589, 704213]);
+    expect(cities.map((city) => city.id)).toEqual([703448, 704213]);
   });
 
   it('resolves a Photon hit only to a populated place', async () => {
@@ -211,7 +244,7 @@ describe('CityFinder', () => {
         expect(cities).toBeUndefined();
         await vi.advanceTimersByTimeAsync(1);
 
-        expect(cities?.map((city) => city.id)).toEqual([827619, 6697077, 2890943]);
+        expect(cities?.map((city) => city.id)).toEqual([827619, 2890943, 6697077]);
       } finally {
         vi.useRealTimers();
       }
@@ -226,7 +259,7 @@ describe('CityFinder', () => {
       const cities = await search('Kiev');
 
       expect(cities).not.toContain(KYIV_CAPITAL);
-      expect(cities).toContain(KIEL);
+      expect(cities.map((city) => city.id)).toEqual([827619, 2890943, 6697077]);
     });
   });
 

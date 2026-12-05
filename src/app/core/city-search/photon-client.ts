@@ -13,9 +13,6 @@ export const PHOTON_API_URL = 'https://photon.komoot.io/api/';
  */
 export const PHOTON_LIMIT = 10;
 
-/** OpenStreetMap `place=*` values worth an extra Open-Meteo lookup. */
-const MAJOR_PLACES = new Set(['city', 'town']);
-
 /** Photon reply, a GeoJSON feature collection (only the fields we use). */
 export interface PhotonApiResponse {
   features?: PhotonApiFeature[];
@@ -60,7 +57,7 @@ export function toPlaceHits(response: PhotonApiResponse): PlaceHit[] {
         name,
         latitude,
         longitude,
-        major: MAJOR_PLACES.has(feature.properties?.osm_value ?? ''),
+        osmPlace: feature.properties?.osm_value,
       });
     }
   }

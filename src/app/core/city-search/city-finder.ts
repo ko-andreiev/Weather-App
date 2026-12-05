@@ -17,7 +17,10 @@ export const OPEN_METEO_SEARCH_COUNT = 20;
  */
 export const PHOTON_BUDGET_MS = 3_000;
 
-/** At most this many extra Open-Meteo searches per query, to resolve Photon hits. */
+/**
+ * At most this many extra Open-Meteo searches per query, to resolve Photon hits: its first hit
+ * and its first city.
+ */
 export const MAX_PHOTON_LOOKUPS = 2;
 
 /**
@@ -53,10 +56,15 @@ export class OpenMeteoPlaces implements PlaceSearchProvider {
  * - Open-Meteo is required: its errors are passed through, for `Connectivity.classify`.
  * - Photon adds what Open-Meteo cannot match: alternative names (Kiev, Tokio, Lemberg). It is
  *   optional: an error, or no answer within `PHOTON_BUDGET_MS`, leaves Open-Meteo results only.
+ * - Only two Photon hits are used: its first hit and its first city (`place=city`). That is
+ *   where a place known by the query as another name shows up: Kyiv first for «Kiev», Kharkiv
+ *   the first city for «Kharkov» after seven villages, Lviv for «Lemberg». The other hits are
+ *   villages with a similar name, which Open-Meteo finds itself, and fuzzy spellings: Kiel for
+ *   «Kiev», Haskovo for «Kharkov», Toko for «Tokyo» (issue #30). Both used hits count as vouched
+ *   for (`CityMatch.vouched`): shown even though no name we see relates to the query.
  * - A Photon hit becomes an Open-Meteo city: the Open-Meteo hit within `SAME_PLACE_KM`, or else
- *   `PlaceResolver` (the same rule as geolocation). That extra Open-Meteo search is sent only
- *   for Photon's first hit or a city or town, not for a name equal to the query (Open-Meteo has
- *   just searched it), at most `MAX_PHOTON_LOOKUPS` per query.
+ *   `PlaceResolver` (the same rule as geolocation). That extra Open-Meteo search is not sent for
+ *   a name equal to the query: Open-Meteo has just searched it.
  *
  * Requests per query: one Open-Meteo, one Photon, and up to `MAX_PHOTON_LOOKUPS` Open-Meteo.
  */
@@ -95,21 +103,20 @@ export class CityFinder {
       .flatMap((hit) => (hit.city ? [hit.city] : []))
       .filter(isPopulatedPlace);
     const searched = new Set([normalizeName(query)]);
-    let lookups = 0;
-    const matches = hits.map((hit, i): Observable<CityMatch | null> => {
-      const best = i === 0;
+    const firstCity = hits.find((hit) => hit.osmPlace === 'city');
+    const used = [...new Set([hits[0], firstCity])].filter((hit) => hit !== undefined);
+    const matches = used.slice(0, MAX_PHOTON_LOOKUPS).map((hit): Observable<CityMatch | null> => {
       const toMatch = (city: City | null): CityMatch | null =>
-        city ? { city, names: [hit.name], best } : null;
+        city ? { city, names: [hit.name], best: hit === hits[0], vouched: true } : null;
       const nearby = nearestCity(known, hit, SAME_PLACE_KM);
       if (nearby) {
         return of(toMatch(nearby));
       }
       const name = normalizeName(hit.name);
-      if (!(best || hit.major) || searched.has(name) || lookups >= MAX_PHOTON_LOOKUPS) {
+      if (searched.has(name)) {
         return of(null);
       }
       searched.add(name);
-      lookups++;
       return this.places.resolve([hit.name], hit, isPopulatedPlace).pipe(
         map(toMatch),
         catchError(() => of(null)),

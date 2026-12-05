@@ -9,8 +9,8 @@ export interface PlaceHit {
   readonly longitude: number;
   /** The Open-Meteo city, when the provider is Open-Meteo. Other hits are resolved to one. */
   readonly city?: City;
-  /** A city or a town: worth an extra Open-Meteo lookup when not found otherwise. */
-  readonly major?: boolean;
+  /** OpenStreetMap `place=*` value from Photon: "city", "town", "village", "province" (Tokyo)… */
+  readonly osmPlace?: string;
 }
 
 /** Finds places by name. */
