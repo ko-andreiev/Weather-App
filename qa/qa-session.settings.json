@@ -1,0 +1,10 @@
+{
+  "permissions": {
+    "deny": [
+      "Read(//home/pcone/Документи/weather-app/**)",
+      "Edit(//home/pcone/Документи/weather-app/**)",
+      "Grep(//home/pcone/Документи/weather-app/**)",
+      "Glob(//home/pcone/Документи/weather-app/**)"
+    ]
+  }
+}
