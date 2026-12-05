@@ -15,6 +15,8 @@ const ODESA_UA: GeocodingApiLocation = {
   country_code: 'UA',
   admin1: 'Одеська Область',
   admin2: 'Одеський район',
+  feature_code: 'PPLA',
+  population: 1010537,
 };
 const ODESA_US: GeocodingApiLocation = {
   id: 5527554,
@@ -36,6 +38,8 @@ const ODESA_UA_CITY: City = {
   latitude: 46.48572,
   longitude: 30.74383,
   timezone: 'Europe/Kyiv',
+  featureCode: 'PPLA',
+  population: 1010537,
 };
 
 describe('GeocodingClient', () => {

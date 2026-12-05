@@ -1,0 +1,215 @@
+import { HttpErrorResponse } from '@angular/common/http';
+import { TestBed } from '@angular/core/testing';
+import { NEVER, Observable, firstValueFrom, of, throwError } from 'rxjs';
+import { City } from '../city.model';
+import { GeocodingClient } from '../geocoding-client';
+import { RESOLVE_SEARCH_COUNT } from '../place-resolver';
+import {
+  CityFinder,
+  MAX_PHOTON_LOOKUPS,
+  OPEN_METEO_SEARCH_COUNT,
+  PHOTON_BUDGET_MS,
+} from './city-finder';
+import { PhotonClient } from './photon-client';
+import { PlaceHit } from './place-search-provider';
+import {
+  KIEL,
+  KIEV_RESULTS,
+  KYIV_CAPITAL,
+  KYIV_RESULTS,
+  LEMBERG_RESULTS,
+  LVIV,
+  LVIV_RESULTS,
+  PHOTON_KIEV,
+  PHOTON_KYIV,
+  PHOTON_LEMBERG,
+  PHOTON_TOKIO,
+  TOKIO_RESULTS,
+  TOKYO_CAPITAL,
+  TOKYO_RESULTS,
+  place,
+} from './search.fixtures';
+
+/** What Open-Meteo answers for each name. Unknown names get `[]`. */
+const OPEN_METEO: Record<string, City[]> = {
+  Kiev: KIEV_RESULTS,
+  Kyiv: KYIV_RESULTS,
+  Київ: KYIV_RESULTS,
+  Kiel: [KIEL],
+  Tokio: TOKIO_RESULTS,
+  Tokyo: TOKYO_RESULTS,
+  Lemberg: LEMBERG_RESULTS,
+  Lviv: LVIV_RESULTS,
+};
+
+const PHOTON: Record<string, PlaceHit[]> = {
+  Kiev: PHOTON_KIEV,
+  Kyiv: PHOTON_KYIV,
+  Київ: PHOTON_KYIV,
+  Tokio: PHOTON_TOKIO,
+  Lemberg: PHOTON_LEMBERG,
+};
+
+describe('CityFinder', () => {
+  let openMeteoCalls: [string, number | undefined][];
+  let photonCalls: string[];
+  let openMeteo: (name: string) => Observable<City[]>;
+  let photon: (query: string) => Observable<PlaceHit[]>;
+
+  beforeEach(() => {
+    openMeteoCalls = [];
+    photonCalls = [];
+    openMeteo = (name) => of(OPEN_METEO[name] ?? []);
+    photon = (query) => of(PHOTON[query] ?? []);
+    TestBed.configureTestingModule({
+      providers: [
+        {
+          provide: GeocodingClient,
+          useValue: {
+            search: (name: string, count?: number) => {
+              openMeteoCalls.push([name, count]);
+              return openMeteo(name);
+            },
+          },
+        },
+        {
+          provide: PhotonClient,
+          useValue: {
+            search: (query: string) => {
+              photonCalls.push(query);
+              return photon(query);
+            },
+          },
+        },
+      ],
+    });
+  });
+
+  function search(query: string): Promise<City[]> {
+    return firstValueFrom(TestBed.inject(CityFinder).search(query));
+  }
+
+  describe('alternative names through Photon', () => {
+    it('finds the capital Київ for «Kiev» and puts it first', async () => {
+      const cities = await search('Kiev');
+
+      expect(cities[0]).toBe(KYIV_CAPITAL);
+      expect(cities[0].id).toBe(703448);
+    });
+
+    it('finds Токіо for «Tokio» and puts it first', async () => {
+      const cities = await search('Tokio');
+
+      expect(cities[0]).toBe(TOKYO_CAPITAL);
+      expect(cities[0].id).toBe(1850147);
+    });
+
+    it('finds Львів for «Lemberg»', async () => {
+      const cities = await search('Lemberg');
+
+      expect(cities).toContain(LVIV);
+      // Exact names come first: the villages named Lemberg, then Lviv, the largest of the rest.
+      expect(cities.map((city) => city.name)).toEqual(['Lemberg', 'Lemberg', 'Lemberg', 'Львів']);
+    });
+  });
+
+  it('asks both providers once, in parallel, with the counts it needs', async () => {
+    await search('  Kiev ');
+
+    expect(photonCalls).toEqual(['Kiev']);
+    expect(openMeteoCalls[0]).toEqual(['Kiev', OPEN_METEO_SEARCH_COUNT]);
+  });
+
+  it(`sends at most ${MAX_PHOTON_LOOKUPS} extra Open-Meteo searches, for cities and towns only`, async () => {
+    await search('Kiev');
+
+    // Kyiv (Photon's best hit) and Kiel (a city); Kieve is already among the Open-Meteo hits,
+    // Kievskoye is a village.
+    expect(openMeteoCalls).toEqual([
+      ['Kiev', OPEN_METEO_SEARCH_COUNT],
+      ['Kyiv', RESOLVE_SEARCH_COUNT],
+      ['Kiel', RESOLVE_SEARCH_COUNT],
+    ]);
+  });
+
+  it('sends no extra search when Photon finds the same places as Open-Meteo («Київ»)', async () => {
+    const cities = await search('Київ');
+
+    expect(openMeteoCalls).toEqual([['Київ', OPEN_METEO_SEARCH_COUNT]]);
+    expect(cities[0]).toBe(KYIV_CAPITAL);
+  });
+
+  it('shows a city found by both providers once', async () => {
+    const cities = await search('Kyiv');
+
+    expect(cities.filter((city) => city.id === KYIV_CAPITAL.id)).toHaveLength(1);
+    expect(cities.map((city) => city.id)).toEqual([703448, 704213, 13680589]);
+  });
+
+  it('resolves a Photon hit only to a populated place', async () => {
+    // The airport is nearer to Photon's point than the city in this made-up answer.
+    const airport = place(1, 'Lviv', 'AIRP', undefined, 49.842, 24.032);
+    OPEN_METEO['Lviv'] = [airport, ...LVIV_RESULTS];
+    try {
+      const cities = await search('Lemberg');
+
+      expect(cities).toContain(LVIV);
+      expect(cities).not.toContain(airport);
+    } finally {
+      OPEN_METEO['Lviv'] = LVIV_RESULTS;
+    }
+  });
+
+  describe('when Photon fails', () => {
+    it('shows Open-Meteo results only, still ranked, on an error', async () => {
+      photon = () => throwError(() => new HttpErrorResponse({ status: 503 }));
+
+      const cities = await search('Tokyo');
+
+      expect(cities[0]).toBe(TOKYO_CAPITAL);
+      expect(cities.map((city) => city.featureCode)).not.toContain('AIRH');
+    });
+
+    it(`shows Open-Meteo results only when Photon does not answer in ${PHOTON_BUDGET_MS} ms`, async () => {
+      vi.useFakeTimers();
+      try {
+        photon = () => NEVER;
+        let cities: City[] | undefined;
+        void search('Kiev').then((found) => (cities = found));
+
+        await vi.advanceTimersByTimeAsync(PHOTON_BUDGET_MS - 1);
+        expect(cities).toBeUndefined();
+        await vi.advanceTimersByTimeAsync(1);
+
+        expect(cities?.map((city) => city.id)).toEqual([827619, 6697077, 2890943]);
+      } finally {
+        vi.useRealTimers();
+      }
+    });
+
+    it('drops a Photon hit whose Open-Meteo lookup fails, keeps the rest', async () => {
+      openMeteo = (name) =>
+        name === 'Kyiv'
+          ? throwError(() => new HttpErrorResponse({ status: 0 }))
+          : of(OPEN_METEO[name] ?? []);
+
+      const cities = await search('Kiev');
+
+      expect(cities).not.toContain(KYIV_CAPITAL);
+      expect(cities).toContain(KIEL);
+    });
+  });
+
+  it('passes an Open-Meteo error through, for the error message', async () => {
+    const error = new HttpErrorResponse({ status: 0 });
+    openMeteo = () => throwError(() => error);
+
+    await expect(search('Kiev')).rejects.toBe(error);
+  });
+
+  it('emits [] for a blank query without a request', async () => {
+    expect(await search('   ')).toEqual([]);
+    expect(openMeteoCalls).toEqual([]);
+    expect(photonCalls).toEqual([]);
+  });
+});

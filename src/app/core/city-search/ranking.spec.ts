@@ -1,0 +1,113 @@
+import { City } from '../city.model';
+import { CityMatch, MAX_RESULTS, isPopulatedPlace, normalizeName, rankCities } from './ranking';
+import { KIEV_RESULTS, KYIV_CAPITAL, TOKYO_CAPITAL, TOKYO_RESULTS, place } from './search.fixtures';
+
+/** Matches in provider order, the first one marked best, as `CityFinder` builds them. */
+function fromProvider(cities: readonly City[], names: string[] = []): CityMatch[] {
+  return cities.map((city, i) => ({ city, names, best: i === 0 }));
+}
+
+const ids = (cities: readonly City[]) => cities.map((city) => city.id);
+
+describe('isPopulatedPlace', () => {
+  it('keeps cities, towns, villages and parts of cities', () => {
+    for (const code of ['PPL', 'PPLC', 'PPLA', 'PPLA2', 'PPLA4', 'PPLX', 'PPLL', 'PPLG']) {
+      expect(isPopulatedPlace({ featureCode: code })).toBe(true);
+    }
+  });
+
+  it('drops other features, abandoned places and places without a code', () => {
+    for (const code of ['MT', 'PRK', 'AIRH', 'AIRP', 'ADM1', 'PPLQ', 'PPLW', 'PPLH', 'PPLCH']) {
+      expect(isPopulatedPlace({ featureCode: code })).toBe(false);
+    }
+    expect(isPopulatedPlace({})).toBe(false);
+  });
+});
+
+describe('normalizeName', () => {
+  it('ignores the apostrophe variant', () => {
+    const expected = normalizeName("Кам'янець");
+    expect(normalizeName('Кам’янець')).toBe(expected);
+    expect(normalizeName('Камʼянець')).toBe(expected);
+    expect(normalizeName('Камянець')).toBe(expected);
+  });
+
+  it('ignores case, diacritics, hyphens and extra spaces', () => {
+    expect(normalizeName('  Tōkyō ')).toBe('tokyo');
+    expect(normalizeName('КИЇВ')).toBe(normalizeName('київ'));
+    expect(normalizeName('Нью-Йорк')).toBe(normalizeName('нью  йорк'));
+  });
+});
+
+describe('rankCities', () => {
+  it('puts the capital first and drops the heliport, parks and mountains (Tokyo)', () => {
+    const ranked = rankCities('Tokyo', fromProvider(TOKYO_RESULTS));
+
+    expect(ranked[0]).toBe(TOKYO_CAPITAL);
+    expect(ids(ranked)).toEqual([1850147, 2085290, 7945384, 1834300]);
+    expect(ranked.map((city) => city.featureCode)).not.toContain('MT');
+  });
+
+  it('puts exact matches before other matches', () => {
+    const big = place(1, 'Kievskiy', 'PPLA', 1_000_000, 0, 0);
+    const exact = place(2, 'Kiev', 'PPL', 1, 0, 0);
+    const matches = [
+      { city: big, names: [], best: false },
+      { city: exact, names: [], best: false },
+    ];
+
+    expect(ids(rankCities('kiev', matches))).toEqual([2, 1]);
+  });
+
+  it('counts another name the city was found by as exact (Photon "Tokyo" for Токіо)', () => {
+    const village = place(2, 'Tokyo', 'PPL', undefined, 0, 0);
+    const matches: CityMatch[] = [
+      { city: village, names: [], best: false },
+      { city: TOKYO_CAPITAL, names: ['Tokyo'], best: false },
+    ];
+
+    expect(ids(rankCities('tokyo', matches))).toEqual([1850147, 2]);
+  });
+
+  it("counts a provider's best match as exact (Photon finds Kyiv for «Kiev»)", () => {
+    const matches = [
+      ...fromProvider(KIEV_RESULTS),
+      { city: KYIV_CAPITAL, names: ['Kyiv'], best: true },
+    ];
+
+    expect(rankCities('Kiev', matches)[0]).toBe(KYIV_CAPITAL);
+  });
+
+  it('orders by capital, region centre, lower admin centre, then population, then order', () => {
+    const matches = fromProvider([
+      place(1, 'A', 'PPL', 500_000, 0, 0),
+      place(2, 'A', 'PPLA2', 5_000, 0, 0),
+      place(3, 'A', 'PPL', undefined, 0, 0),
+      place(4, 'A', 'PPLA', 10, 0, 0),
+      place(5, 'A', 'PPLC', 1, 0, 0),
+      place(6, 'A', 'PPL', undefined, 0, 0),
+    ]);
+
+    expect(ids(rankCities('a', matches))).toEqual([5, 4, 2, 1, 3, 6]);
+  });
+
+  it('keeps one entry per Open-Meteo id, exact if any duplicate was', () => {
+    const matches: CityMatch[] = [
+      { city: place(9, 'Small', 'PPL', 10, 0, 0), names: [], best: false },
+      { city: KYIV_CAPITAL, names: [], best: false },
+      { city: KYIV_CAPITAL, names: ['Kiev'], best: false },
+    ];
+
+    expect(ids(rankCities('kiev', matches))).toEqual([703448, 9]);
+  });
+
+  it(`returns at most ${MAX_RESULTS} cities`, () => {
+    const many = Array.from({ length: 15 }, (_, i) => place(i + 1, 'A', 'PPL', i, 0, 0));
+
+    expect(rankCities('a', fromProvider(many))).toHaveLength(MAX_RESULTS);
+  });
+
+  it('returns nothing when no match is a populated place', () => {
+    expect(rankCities('Tokyo Heliport', fromProvider(TOKYO_RESULTS.slice(6)))).toEqual([]);
+  });
+});

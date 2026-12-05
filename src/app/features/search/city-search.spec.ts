@@ -4,9 +4,9 @@ import { provideRouter, Router } from '@angular/router';
 import { Subject, of } from 'rxjs';
 import { City } from '../../core/city.model';
 import { Connectivity, LoadErrorKind } from '../../core/connectivity';
-import { GeocodingClient } from '../../core/geocoding-client';
+import { CityFinder, PHOTON_BUDGET_MS } from '../../core/city-search/city-finder';
 import { CitySearch } from './city-search';
-import { SEARCH_DEBOUNCE_MS } from './city-search-state';
+import { SEARCH_DEBOUNCE_MS, SEARCH_TIMEOUT_MS } from './city-search-state';
 
 const KYIV: City = {
   id: 703448,
@@ -21,8 +21,8 @@ const KYIV_MYKOLAIV: City = { ...KYIV, id: 707860, admin1: 'Миколаївсь
 const KYIV_ND: City = { ...KYIV, id: 5059437, admin1: 'Північна Дакота', country: 'США' };
 const NO_REGION: City = { ...KYIV, id: 1, name: 'Острів', admin1: undefined, country: undefined };
 
-/** A geocoding client whose responses the test sends by hand. */
-class FakeGeocodingClient {
+/** A city finder whose responses the test sends by hand. */
+class FakeCityFinder {
   readonly requests: { query: string; response: Subject<City[]> }[] = [];
 
   search(query: string) {
@@ -46,11 +46,11 @@ const fakeConnectivity: Pick<Connectivity, 'classify'> = {
 
 describe('CitySearch', () => {
   let fixture: ComponentFixture<CitySearch>;
-  let geocoding: FakeGeocodingClient;
+  let finder: FakeCityFinder;
   let element: HTMLElement;
 
   beforeEach(() => {
-    geocoding = new FakeGeocodingClient();
+    finder = new FakeCityFinder();
     TestBed.configureTestingModule({
       imports: [CitySearch],
       providers: [
@@ -58,7 +58,7 @@ describe('CitySearch', () => {
           { path: '', children: [] },
           { path: 'city/:id', component: CitySearch },
         ]),
-        { provide: GeocodingClient, useValue: geocoding },
+        { provide: CityFinder, useValue: finder },
         { provide: Connectivity, useValue: fakeConnectivity },
       ],
     });
@@ -112,15 +112,19 @@ describe('CitySearch', () => {
   }
 
   async function respond(cities: City[]): Promise<void> {
-    geocoding.last.response.next(cities);
-    geocoding.last.response.complete();
+    finder.last.response.next(cities);
+    finder.last.response.complete();
     await render();
   }
 
   async function fail(status: number): Promise<void> {
-    geocoding.last.response.error(new HttpErrorResponse({ status }));
+    finder.last.response.error(new HttpErrorResponse({ status }));
     await render();
   }
+
+  it('gives up on Photon before the search itself times out', () => {
+    expect(PHOTON_BUDGET_MS).toBeLessThan(SEARCH_TIMEOUT_MS);
+  });
 
   it('starts with a hint and a search field suited to phone keyboards', async () => {
     await create();
@@ -128,13 +132,13 @@ describe('CitySearch', () => {
     expect(message()).toContain('Введіть назву міста українською або англійською');
     expect(input().type).toBe('search');
     expect(input().getAttribute('enterkeyhint')).toBe('search');
-    expect(geocoding.requests).toEqual([]);
+    expect(finder.requests).toEqual([]);
   });
 
   it('shows loading, then every match with region and country', async () => {
     await create();
     await type('Київ');
-    expect(geocoding.requests.map((r) => r.query)).toEqual(['Київ']);
+    expect(finder.requests.map((r) => r.query)).toEqual(['Київ']);
     expect(message()).toBe('Шукаємо «Київ»…');
     expect(element.querySelector('mat-progress-bar')).not.toBeNull();
 
@@ -195,7 +199,7 @@ describe('CitySearch', () => {
 
     retryButton()!.click();
     await render();
-    expect(geocoding.requests.map((r) => r.query)).toEqual(['Київ', 'Київ']);
+    expect(finder.requests.map((r) => r.query)).toEqual(['Київ', 'Київ']);
     expect(message()).toBe('Шукаємо «Київ»…');
 
     await respond([KYIV]);
@@ -241,13 +245,13 @@ describe('CitySearch', () => {
   it('restores the search from the URL at once, without waiting for the debounce', async () => {
     await create('/?q=%D0%9A%D0%B8%D1%97%D0%B2');
     expect(input().value).toBe('Київ');
-    expect(geocoding.requests.map((r) => r.query)).toEqual(['Київ']);
+    expect(finder.requests.map((r) => r.query)).toEqual(['Київ']);
 
     await respond([KYIV, KYIV_ND]);
     expect(items()).toHaveLength(2);
 
     // Typing the same text again does not search twice.
     await type('Київ');
-    expect(geocoding.requests).toHaveLength(1);
+    expect(finder.requests).toHaveLength(1);
   });
 });

@@ -19,6 +19,13 @@ export interface City {
   readonly longitude: number;
   /** IANA time zone, e.g. "Europe/Kyiv". */
   readonly timezone: string;
+  /**
+   * GeoNames feature code, e.g. "PPLC" (capital), "PPLA" (region centre), "PPL" (town or
+   * village), "MT" (mountain). Used to rank search results; not stored.
+   */
+  readonly featureCode?: string;
+  /** Used to rank search results; not stored. Missing for many small places. */
+  readonly population?: number;
 }
 
 /** One location as returned by the Open-Meteo geocoding API (only the fields we use). */
@@ -32,6 +39,8 @@ export interface GeocodingApiLocation {
   country_code?: string;
   admin1?: string;
   admin2?: string;
+  feature_code?: string;
+  population?: number;
 }
 
 /** Response of `/v1/search`. `results` is omitted when nothing matches. */

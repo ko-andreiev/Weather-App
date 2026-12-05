@@ -74,9 +74,18 @@ export class PlaceResolver {
 
   /**
    * The nearest Open-Meteo city named like the first of `names` that has one near `at`, or
-   * `null`. Sends one Open-Meteo search per name tried. Errors are passed through.
+   * `null`. Only cities that pass `accept` count. Sends one Open-Meteo search per name tried.
+   * Errors are passed through.
    */
-  resolve(names: readonly string[], at: Coordinates): Observable<City | null> {
-    return findCity(names, at, (name) => this.geocoding.search(name, RESOLVE_SEARCH_COUNT));
+  resolve(
+    names: readonly string[],
+    at: Coordinates,
+    accept: (city: City) => boolean = () => true,
+  ): Observable<City | null> {
+    return findCity(names, at, (name) =>
+      this.geocoding
+        .search(name, RESOLVE_SEARCH_COUNT)
+        .pipe(map((cities) => cities.filter(accept))),
+    );
   }
 }
