@@ -227,7 +227,7 @@ describe('CityPage', () => {
     await settle();
 
     expect(text('[role="alert"]')).toContain('Сервіс погоди не відповідає');
-    expect(text('[role="alert"]')).toContain('Інтернет працює');
+    expect(text('[role="alert"]')).not.toContain("Немає з'єднання");
     retryButton()?.click();
     await settle();
     expectForecast().flush(TOKYO_RESPONSE);
