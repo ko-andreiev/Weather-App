@@ -13,6 +13,9 @@ import {
 import { PhotonClient } from './photon-client';
 import { PlaceHit } from './place-search-provider';
 import {
+  KAMIANETS,
+  KAMIANETS_PODILSKYI,
+  KAMIANETS_RESULTS,
   KIEL,
   KIEV_RESULTS,
   KYIV_CAPITAL,
@@ -20,6 +23,7 @@ import {
   LEMBERG_RESULTS,
   LVIV,
   LVIV_RESULTS,
+  PHOTON_KAMIANETS,
   PHOTON_KIEV,
   PHOTON_KYIV,
   PHOTON_LEMBERG,
@@ -40,6 +44,7 @@ const OPEN_METEO: Record<string, City[]> = {
   Tokyo: TOKYO_RESULTS,
   Lemberg: LEMBERG_RESULTS,
   Lviv: LVIV_RESULTS,
+  "Кам'янець": KAMIANETS_RESULTS,
 };
 
 const PHOTON: Record<string, PlaceHit[]> = {
@@ -48,6 +53,7 @@ const PHOTON: Record<string, PlaceHit[]> = {
   Київ: PHOTON_KYIV,
   Tokio: PHOTON_TOKIO,
   Lemberg: PHOTON_LEMBERG,
+  "Кам'янець": PHOTON_KAMIANETS,
 };
 
 describe('CityFinder', () => {
@@ -139,11 +145,18 @@ describe('CityFinder', () => {
     expect(cities[0]).toBe(KYIV_CAPITAL);
   });
 
+  it("keeps the exact name first when Photon's best match only continues it («Кам'янець»)", async () => {
+    const cities = await search("Кам'янець");
+
+    expect(cities).toEqual([KAMIANETS, KAMIANETS_PODILSKYI]);
+    expect(openMeteoCalls).toHaveLength(1);
+  });
+
   it('shows a city found by both providers once', async () => {
     const cities = await search('Kyiv');
 
     expect(cities.filter((city) => city.id === KYIV_CAPITAL.id)).toHaveLength(1);
-    expect(cities.map((city) => city.id)).toEqual([703448, 704213, 13680589]);
+    expect(cities.map((city) => city.id)).toEqual([703448, 13680589, 704213]);
   });
 
   it('resolves a Photon hit only to a populated place', async () => {

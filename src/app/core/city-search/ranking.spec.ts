@@ -78,6 +78,17 @@ describe('rankCities', () => {
     expect(rankCities('Kiev', matches)[0]).toBe(KYIV_CAPITAL);
   });
 
+  it("does not count a provider's best match that only continues the query", () => {
+    const exact = place(1, "Кам'янець", 'PPLA2', 5675, 0, 0);
+    const longer = place(2, 'Кам’янець-Подільський', 'PPLA2', 97908, 0, 0);
+    const matches: CityMatch[] = [
+      { city: longer, names: ['Kamianets-Podilskyi'], best: true },
+      { city: exact, names: [], best: false },
+    ];
+
+    expect(ids(rankCities('Камʼянець', matches))).toEqual([1, 2]);
+  });
+
   it('orders by capital, region centre, lower admin centre, then population, then order', () => {
     const matches = fromProvider([
       place(1, 'A', 'PPL', 500_000, 0, 0),

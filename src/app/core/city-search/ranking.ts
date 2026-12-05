@@ -8,7 +8,7 @@ export interface CityMatch {
   /**
    * The provider's first hit. Providers match names we never see (Open-Meteo answers "Tokyo"
    * with "Токіо", Photon answers "Kiev" with "Kyiv") and put their best match first, so it
-   * counts as an exact match.
+   * counts as an exact match, unless its name only continues the query (see `rankCities`).
    */
   readonly best: boolean;
 }
@@ -63,8 +63,10 @@ interface Ranked {
  * The search results for `query`, best first:
  * 1. populated places only (`isPopulatedPlace`);
  * 2. one entry per Open-Meteo id (the first one, marked exact if any duplicate was);
- * 3. exact matches first: the name, another name it was found by, or the provider's best match
- *    equals the query (`normalizeName`);
+ * 3. exact matches first: the name or another name it was found by equals the query
+ *    (`normalizeName`), or it is a provider's best match whose names do not just continue the
+ *    query (for «Кам'янець», Photon's best match Кам'янець-Подільський is a longer name, not
+ *    another name of Кам'янець);
  * 4. then capital, region centre, lower admin centre, other;
  * 5. then larger population (missing counts as 0);
  * 6. then the order of `matches` (providers' own order).
@@ -81,9 +83,9 @@ export function rankCities(
     if (!isPopulatedPlace(match.city)) {
       return;
     }
+    const names = [match.city.name, ...match.names].map(normalizeName);
     const exact =
-      match.best ||
-      [match.city.name, ...match.names].some((name) => normalizeName(name) === wanted);
+      names.includes(wanted) || (match.best && !names.some((name) => name.startsWith(wanted)));
     const seen = byId.get(match.city.id);
     if (seen) {
       seen.exact ||= exact;

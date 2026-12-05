@@ -126,6 +126,34 @@ export const PHOTON_LEMBERG: PlaceHit[] = [
 
 export const PHOTON_KYIV: PlaceHit[] = [
   photonHit('Kyiv', 50.4500336, 30.5241361),
-  photonHit('Kyiv', 47.8671228, 31.0179572, false),
   photonHit('Kyivets', 49.432419, 24.037952, false),
+  photonHit('Kyivske', 47.3337322, 32.6252742, false),
+];
+
+export const KAMIANETS = place(
+  699756,
+  "Кам'янець",
+  'PPLA2',
+  5675,
+  48.361,
+  32.655,
+  'Кіровоградська область',
+);
+export const KAMIANETS_PODILSKYI = place(
+  706950,
+  'Кам’янець-Подільський',
+  'PPLA2',
+  97908,
+  48.679,
+  26.585,
+  'Хмельницька область',
+);
+
+/** «Кам'янець» from Open-Meteo: the exact name first. */
+export const KAMIANETS_RESULTS: City[] = [KAMIANETS, KAMIANETS_PODILSKYI];
+
+/** «Кам'янець» from Photon: the larger Кам'янець-Подільський first. */
+export const PHOTON_KAMIANETS: PlaceHit[] = [
+  photonHit('Kamianets-Podilskyi', 48.6781294, 26.5854027),
+  photonHit('Kamianets', 48.3606235, 32.6573282),
 ];
