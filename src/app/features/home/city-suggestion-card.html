@@ -1,0 +1,18 @@
+<mat-card
+  appearance="outlined"
+  class="card"
+  role="group"
+  aria-labelledby="suggestion-lead suggestion-name"
+>
+  <p id="suggestion-lead" class="lead">Схоже, ви тут:</p>
+  <p id="suggestion-name" class="name">{{ city().name }}</p>
+  @if (place()) {
+    <p class="place">{{ place() }}</p>
+  }
+  <div class="actions">
+    <a mat-flat-button [routerLink]="link()">Показати погоду</a>
+    <button mat-button type="button" aria-label="Ні, це не моє місто" (click)="declined.emit()">
+      Ні
+    </button>
+  </div>
+</mat-card>
