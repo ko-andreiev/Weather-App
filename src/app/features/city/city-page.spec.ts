@@ -5,8 +5,9 @@ import { Title } from '@angular/platform-browser';
 import { provideRouter } from '@angular/router';
 import { CONNECTIVITY_PROBE_URL } from '../../core/connectivity';
 import { Favorites } from '../../core/favorites';
-import { FORECAST_API_URL } from '../../core/forecast-client';
+import { FORECAST_API_URL, parseForecast } from '../../core/forecast-client';
 import { GEOCODING_API_URL, toCity } from '../../core/geocoding-client';
+import { SavedForecasts } from '../../core/saved-forecasts';
 import { MemoryStorage } from '../../core/testing/memory-storage';
 import { BROWSER_STORAGE } from '../../core/versioned-list-store';
 import { CLOCK_TICK_MS, CityPage, REFRESH_AFTER_MS } from './city-page';
@@ -16,7 +17,11 @@ import {
   NOW,
   TOKYO_LOCATION,
   TOKYO_RESPONSE,
+  forecastResponse,
 } from './forecast.fixtures';
+
+// Vitest runs in Node: changing `process.env.TZ` at run time changes the device time zone.
+declare const process: { env: Record<string, string | undefined> };
 
 describe('CityPage', () => {
   let http: HttpTestingController;
@@ -306,6 +311,181 @@ describe('CityPage', () => {
       expect(TestBed.inject(Favorites).has(1850147)).toBe(true);
       expectForecast().flush(TOKYO_RESPONSE);
       await settle();
+    });
+  });
+
+  describe('offline: the forecast saved on an earlier visit', () => {
+    const TOKYO = toCity(TOKYO_LOCATION);
+
+    function save(response = TOKYO_RESPONSE): void {
+      TestBed.inject(SavedForecasts).save(TOKYO, parseForecast(response), NOW - 3_600_000);
+    }
+
+    function goOffline(): void {
+      vi.spyOn(navigator, 'onLine', 'get').mockReturnValue(false);
+    }
+
+    it('saves every forecast that loads, with its city', async () => {
+      await open('1850147');
+      expectCityLookup(1850147).flush(TOKYO_LOCATION);
+      await settle();
+      expectForecast().flush(TOKYO_RESPONSE);
+      await settle();
+
+      expect(TestBed.inject(SavedForecasts).get(1850147)).toEqual({
+        city: TOKYO,
+        forecast: parseForecast(TOKYO_RESPONSE),
+        savedAt: NOW,
+      });
+    });
+
+    it('shows the saved city and forecast when the city lookup fails offline', async () => {
+      save();
+      goOffline();
+      await open('1850147');
+      expectCityLookup(1850147).error(new ProgressEvent('error'));
+      await settle();
+
+      expect(text('.city-name')).toBe('Токіо');
+      expect(text('.region')).toBe('Токіо, Японія');
+      expect(text('.stale-text')).toBe(
+        "Не вдалося оновити: немає з'єднання з інтернетом. Показано дані на 00:30.",
+      );
+      expect(element().querySelectorAll('.day')).toHaveLength(7);
+      expect(element().querySelector('.message')).toBeNull();
+      expect(retryButton()).not.toBeNull();
+      expect(TestBed.inject(Title).getTitle()).toBe('Токіо — Погода');
+      http.expectNone((r) => r.url === FORECAST_API_URL);
+    });
+
+    it('shows the saved forecast when the weather service fails, and fresh data after a retry', async () => {
+      save();
+      await open('1850147');
+      expectCityLookup(1850147).flush(TOKYO_LOCATION);
+      await settle();
+      expectForecast().flush(null, { status: 500, statusText: 'Server Error' });
+      await settle();
+
+      expect(text('.stale-text')).toBe(
+        'Не вдалося оновити: сервіс погоди не відповідає. Показано дані на 00:30.',
+      );
+      expect(text('.now-temperature')).toBe('0°');
+
+      retryButton()?.click();
+      await settle();
+      expectForecast().flush({
+        ...TOKYO_RESPONSE,
+        current: { ...TOKYO_RESPONSE.current, time: '2026-12-06T00:45', temperature_2m: 5.2 },
+      });
+      await settle();
+
+      expect(element().querySelector('.stale')).toBeNull();
+      expect(text('.now-temperature')).toBe('5°');
+      expect(text('.reading-time')).toBe('00:45');
+      expect(TestBed.inject(SavedForecasts).get(1850147)?.forecast.current.temperature).toBe(5.2);
+    });
+
+    it('keeps the saved forecast on screen while a retry runs, then shows fresh data', async () => {
+      save();
+      goOffline();
+      await open('1850147');
+      expectCityLookup(1850147).error(new ProgressEvent('error'));
+      await settle();
+
+      vi.spyOn(navigator, 'onLine', 'get').mockReturnValue(true);
+      retryButton()?.click();
+      await settle();
+      const lookup = expectCityLookup(1850147);
+      expect(element().querySelector('[role="status"]')).toBeNull();
+      expect(element().querySelectorAll('.day')).toHaveLength(7);
+
+      lookup.flush(TOKYO_LOCATION);
+      await settle();
+      expectForecast().flush({
+        ...TOKYO_RESPONSE,
+        current: { ...TOKYO_RESPONSE.current, temperature_2m: 5.2 },
+      });
+      await settle();
+      expect(element().querySelector('.stale')).toBeNull();
+      expect(text('.now-temperature')).toBe('5°');
+    });
+
+    it('shows the plain error when this city has no saved forecast', async () => {
+      TestBed.inject(SavedForecasts).save(
+        toCity(HONOLULU_LOCATION),
+        parseForecast(HONOLULU_RESPONSE),
+        NOW,
+      );
+      goOffline();
+      await open('1850147');
+      expectCityLookup(1850147).error(new ProgressEvent('error'));
+      await settle();
+
+      expect(text('.message')).toContain("Немає з'єднання з інтернетом");
+      expect(element().querySelector('.stale')).toBeNull();
+      expect(element().querySelector('.city-name')).toBeNull();
+    });
+
+    it('does not use a saved forecast whose days are all past', async () => {
+      // Read on 20 November: all 7 days end before the city's today (6 December).
+      const old = forecastResponse('Asia/Tokyo', 32_400, '2026-11-20T12:00', 1);
+      save({
+        ...old,
+        daily: { ...old.daily, time: old.daily.time.map((date) => date.replace('-12-', '-11-')) },
+      });
+      goOffline();
+      await open('1850147');
+      expectCityLookup(1850147).error(new ProgressEvent('error'));
+      await settle();
+
+      expect(text('.message')).toContain("Немає з'єднання з інтернетом");
+    });
+
+    it('still says the city is not found when the lookup answers so', async () => {
+      save();
+      await open('1850147');
+      expectCityLookup(1850147).flush(null, { status: 400, statusText: 'Bad Request' });
+      await settle();
+      expect(text('[role="alert"]')).toContain('Місто не знайдено');
+    });
+
+    it("dates a copy from an earlier day by the city's calendar, not the device's", async () => {
+      // Read at 23:50 on 5 December in Tokyo; now it is 00:30 on 6 December there, but still
+      // 07:30 on 5 December on a device in Los Angeles.
+      save(forecastResponse('Asia/Tokyo', 32_400, '2026-12-05T23:50', 5));
+      const deviceTimeZone = process.env['TZ'];
+      process.env['TZ'] = 'America/Los_Angeles';
+      try {
+        goOffline();
+        await open('1850147');
+        expectCityLookup(1850147).error(new ProgressEvent('error'));
+        await settle();
+
+        expect(text('.stale-text')).toBe(
+          "Не вдалося оновити: немає з'єднання з інтернетом. Показано дані на 5 грудня, 23:50.",
+        );
+        expect(dayLabels()[0]).toBe('Сьогодні');
+        expect(text('.day-date')).toBe('6 грудня');
+        expect(element().querySelectorAll('.day')).toHaveLength(6);
+      } finally {
+        process.env['TZ'] = deviceTimeZone;
+      }
+    });
+
+    it("gives only the time for a copy from the city's today, even if the device date differs", async () => {
+      // 00:10 on 6 December in Tokyo is 5 December on a device in Los Angeles.
+      save(forecastResponse('Asia/Tokyo', 32_400, '2026-12-06T00:10', 6));
+      const deviceTimeZone = process.env['TZ'];
+      process.env['TZ'] = 'America/Los_Angeles';
+      try {
+        goOffline();
+        await open('1850147');
+        expectCityLookup(1850147).error(new ProgressEvent('error'));
+        await settle();
+        expect(text('.stale-text')).toContain('Показано дані на 00:10.');
+      } finally {
+        process.env['TZ'] = deviceTimeZone;
+      }
     });
   });
 

@@ -25,6 +25,7 @@ import { Favorites } from '../../core/favorites';
 import { forecastResource } from '../../core/forecast-client';
 import { Forecast } from '../../core/forecast.model';
 import { GeocodingClient } from '../../core/geocoding-client';
+import { SavedForecasts } from '../../core/saved-forecasts';
 import { cityPlace } from '../../shared/city-label';
 import { ForecastView, toForecastView } from './forecast-view';
 
@@ -37,7 +38,10 @@ export type CityPageState =
       readonly kind: 'ready';
       readonly city: City;
       readonly forecast: ForecastView;
-      /** Set when refreshing failed: the forecast shown is the last one that loaded. */
+      /**
+       * Set when loading failed: the forecast shown is the last one that loaded, kept in memory
+       * or saved in storage on an earlier visit.
+       */
       readonly refreshError?: LoadErrorKind;
     };
 
@@ -57,6 +61,10 @@ export const REFRESH_AFTER_MS = 15 * 60_000;
  * forecast reloads every 15 minutes while the tab is visible (and on return to the tab), and
  * a failed request is retried when the browser comes back online. If a refresh fails, the last
  * forecast stays on screen with a note saying it could not be updated.
+ *
+ * Works offline too: every forecast that loads is saved with its city (`SavedForecasts`). When
+ * the city lookup or the forecast fails and there is no forecast in memory, the saved copy is
+ * shown with the same note, "дані на 14:30" in the city's time.
  */
 @Component({
   selector: 'app-city-page',
@@ -78,6 +86,7 @@ export class CityPage {
   private readonly document = inject(DOCUMENT);
   private readonly favorites = inject(Favorites);
   private readonly announcer = inject(LiveAnnouncer);
+  private readonly savedForecasts = inject(SavedForecasts);
 
   /** Open-Meteo geocoding id from the route; `NaN` when the URL segment is not a number. */
   readonly id = input.required({ transform: numberAttribute });
@@ -120,6 +129,28 @@ export class CityPage {
   /** The error of the request that failed (city lookup or forecast), if any. */
   private readonly failure = computed(() => this.city.error() ?? this.forecast.error());
 
+  /**
+   * The forecast saved for this city on an earlier visit, with its view, if it still has days to
+   * show. Storage is read once per city.
+   */
+  private readonly saved = computed(() => {
+    const saved = this.savedForecasts.get(this.id());
+    const forecast = saved && toForecastView(saved.forecast, this.now());
+    return saved && forecast && forecast.days.length > 0
+      ? { city: saved.city, forecast }
+      : undefined;
+  });
+
+  /**
+   * True once loading has failed for this city: from then on the saved copy is shown until fresh
+   * data arrives, also while a retry is running. Reset when the city changes.
+   */
+  private readonly fallingBack = linkedSignal<{ id: number; failed: boolean }, boolean>({
+    source: () => ({ id: this.id(), failed: this.failure() !== undefined }),
+    computation: (source, previous) =>
+      source.failed || (previous?.source.id === source.id && previous.value),
+  });
+
   /** No internet, or the weather service? May take a request to this app's own server. */
   private readonly failureKind = rxResource({
     params: () => this.failure(),
@@ -149,29 +180,51 @@ export class CityPage {
         refreshError: reason,
       };
     }
-    if (this.failure()) {
-      return reason ? { kind: 'error', reason } : { kind: 'loading' };
-    }
     if (this.city.hasValue() && !this.city.value()) {
       return { kind: 'not-found' };
+    }
+    const saved = this.fallingBack() ? this.saved() : undefined;
+    if (saved) {
+      return {
+        kind: 'ready',
+        city: city ?? saved.city,
+        forecast: saved.forecast,
+        refreshError: reason,
+      };
+    }
+    if (this.failure()) {
+      return reason ? { kind: 'error', reason } : { kind: 'loading' };
     }
     return { kind: 'loading' };
   });
 
+  /** The city in the header: the one looked up, or the saved one when the lookup failed. */
+  protected readonly shownCity = computed(() => {
+    const state = this.state();
+    return state.kind === 'ready' ? state.city : this.foundCity();
+  });
+
   /** "Одеська Область, Україна": tells apart cities with the same name. */
   protected readonly place = computed(() => {
-    const city = this.foundCity();
+    const city = this.shownCity();
     return city ? cityPlace(city) : '';
   });
 
   /** Whether the shown city is a favorite; drives the star in the header. */
   protected readonly isFavorite = computed(() => {
-    const city = this.foundCity();
+    const city = this.shownCity();
     return city ? this.favorites.has(city.id) : false;
   });
 
   constructor() {
-    effect(() => this.title.setTitle(pageTitle(this.state(), this.foundCity())));
+    effect(() => this.title.setTitle(pageTitle(this.state(), this.shownCity())));
+    // Keep every forecast that loads for the offline fallback (writes storage, not signals).
+    effect(() => {
+      const city = this.foundCity();
+      if (city && this.forecast.hasValue()) {
+        this.savedForecasts.save(city, this.forecast.value());
+      }
+    });
 
     const win = this.document.defaultView;
     merge(interval(CLOCK_TICK_MS), fromEvent(this.document, 'visibilitychange'))

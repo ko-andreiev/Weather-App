@@ -60,6 +60,20 @@ describe('toForecastView', () => {
       expect(view.days[0].dateText).toBe('5 грудня');
       expect(view.current.time).toBe('05:30');
     });
+
+    it("dates data from an earlier day in Tokyo, by Tokyo's calendar", () => {
+      // Read at 23:50 on 5 December in Tokyo; it is 00:30 on 6 December there now.
+      const lastNight = parseForecast(
+        forecastResponse('Asia/Tokyo', 32_400, '2026-12-05T23:50', 5),
+      );
+      const view = inDeviceTimeZone(deviceTimeZone, () => toForecastView(lastNight, NOW));
+      expect(view.current.asOf).toBe('5 грудня, 23:50');
+    });
+
+    it("gives only the time for data from Tokyo's today, whatever the device date", () => {
+      const view = inDeviceTimeZone(deviceTimeZone, () => toForecastView(TOKYO, NOW));
+      expect(view.current.asOf).toBe('00:30');
+    });
   });
 
   it('shows exactly 7 days', () => {
@@ -82,6 +96,7 @@ describe('toForecastView', () => {
       wind: '4,2 м/с',
       humidity: '77%',
       time: '00:30',
+      asOf: '00:30',
     });
   });
 
