@@ -33,6 +33,31 @@ ol {
 
 // City header
 
+.place {
+  display: flex;
+  align-items: flex-start;
+  gap: 8px;
+}
+
+.place-text {
+  flex: 1;
+  min-width: 0;
+}
+
+.favorite {
+  flex: none;
+  margin-inline-end: -8px;
+  color: var(--mat-sys-on-surface-variant);
+}
+
+.favorite-on {
+  color: var(--mat-sys-primary);
+
+  mat-icon {
+    font-variation-settings: 'FILL' 1;
+  }
+}
+
 .city-name {
   font: var(--mat-sys-headline-medium);
 }

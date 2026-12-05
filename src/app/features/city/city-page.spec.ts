@@ -4,8 +4,11 @@ import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { Title } from '@angular/platform-browser';
 import { provideRouter } from '@angular/router';
 import { CONNECTIVITY_PROBE_URL } from '../../core/connectivity';
+import { Favorites } from '../../core/favorites';
 import { FORECAST_API_URL } from '../../core/forecast-client';
-import { GEOCODING_API_URL } from '../../core/geocoding-client';
+import { GEOCODING_API_URL, toCity } from '../../core/geocoding-client';
+import { MemoryStorage } from '../../core/testing/memory-storage';
+import { BROWSER_STORAGE } from '../../core/versioned-list-store';
 import { CLOCK_TICK_MS, CityPage, REFRESH_AFTER_MS } from './city-page';
 import {
   HONOLULU_LOCATION,
@@ -23,7 +26,12 @@ describe('CityPage', () => {
     vi.useFakeTimers({ toFake: ['Date'] });
     vi.setSystemTime(NOW);
     TestBed.configureTestingModule({
-      providers: [provideHttpClient(), provideHttpClientTesting(), provideRouter([])],
+      providers: [
+        provideHttpClient(),
+        provideHttpClientTesting(),
+        provideRouter([]),
+        { provide: BROWSER_STORAGE, useValue: new MemoryStorage() },
+      ],
     });
     http = TestBed.inject(HttpTestingController);
   });
@@ -249,6 +257,56 @@ describe('CityPage', () => {
     expectCityLookup(1850147).flush(null, { status: 500, statusText: 'Server Error' });
     await settle();
     expect(text('[role="alert"]')).toContain('Сервіс погоди не відповідає');
+  });
+
+  describe('favorites star', () => {
+    function star(): HTMLButtonElement | null {
+      return element().querySelector('.place button.favorite');
+    }
+
+    async function openTokyo(): Promise<void> {
+      await open('1850147');
+      expectCityLookup(1850147).flush(TOKYO_LOCATION);
+      await settle();
+      expectForecast().flush(TOKYO_RESPONSE);
+      await settle();
+    }
+
+    it('adds the city to favorites and removes it again', async () => {
+      await openTokyo();
+      const favorites = TestBed.inject(Favorites);
+      expect(star()?.getAttribute('aria-label')).toBe('Додати в обрані');
+      expect(star()?.classList).not.toContain('favorite-on');
+
+      star()?.click();
+      await settle();
+      expect(favorites.list()).toEqual([toCity(TOKYO_LOCATION)]);
+      expect(star()?.getAttribute('aria-label')).toBe('Прибрати з обраних');
+      expect(star()?.classList).toContain('favorite-on');
+
+      star()?.click();
+      await settle();
+      expect(favorites.list()).toEqual([]);
+      expect(star()?.getAttribute('aria-label')).toBe('Додати в обрані');
+    });
+
+    it('shows a city that is already a favorite as one', async () => {
+      TestBed.inject(Favorites).add(toCity(TOKYO_LOCATION));
+      await openTokyo();
+      expect(star()?.getAttribute('aria-label')).toBe('Прибрати з обраних');
+    });
+
+    it('can be used before the forecast loads, and is hidden until the city is known', async () => {
+      await open('1850147');
+      expect(star()).toBeNull();
+      expectCityLookup(1850147).flush(TOKYO_LOCATION);
+      await settle();
+      star()?.click();
+      await settle();
+      expect(TestBed.inject(Favorites).has(1850147)).toBe(true);
+      expectForecast().flush(TOKYO_RESPONSE);
+      await settle();
+    });
   });
 
   describe('keeping itself fresh without a page reload', () => {
