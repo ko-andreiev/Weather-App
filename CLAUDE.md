@@ -10,6 +10,7 @@ Angular 22 (standalone, signals, zoneless, OnPush are defaults, do not restate t
 - Forecast: `httpResource`. City search: RxJS with `debounceTime`.
 - Favorites: `localStorage` via a separate adapter with a schema version.
 - All dates and times go through `src/app/shared/time.ts`, never `new Date(string)`. Show times in the city's local time, not the device's.
+- Tap targets are at least 48×48 px. Use Material buttons, icon buttons and list items at their default size (density 0): they look 40 px but have a 48 px touch area. Do not override their sizes; a custom clickable element gets at least 48×48 px.
 
 ## Language
 

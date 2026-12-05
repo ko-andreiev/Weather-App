@@ -14,6 +14,7 @@ const ODESA_UA: GeocodingApiLocation = {
   country: 'Україна',
   country_code: 'UA',
   admin1: 'Одеська Область',
+  admin2: 'Одеський район',
 };
 const ODESA_US: GeocodingApiLocation = {
   id: 5527554,
@@ -29,6 +30,7 @@ const ODESA_UA_CITY: City = {
   id: 698740,
   name: 'Одеса',
   admin1: 'Одеська Область',
+  admin2: 'Одеський район',
   country: 'Україна',
   countryCode: 'UA',
   latitude: 46.48572,
@@ -51,7 +53,7 @@ describe('GeocodingClient', () => {
   afterEach(() => http.verify());
 
   describe('search', () => {
-    it('asks for Ukrainian names and returns every match with region and country', async () => {
+    it('asks for Ukrainian names and returns every match with regions and country', async () => {
       const result = firstValueFrom(client.search('  Одеса '));
 
       const req = http.expectOne((r) => r.url === `${GEOCODING_API_URL}/search`);

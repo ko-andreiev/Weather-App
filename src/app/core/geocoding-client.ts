@@ -55,6 +55,7 @@ export function toCity(location: GeocodingApiLocation): City {
     id: location.id,
     name: location.name,
     admin1: location.admin1,
+    admin2: location.admin2,
     country: location.country,
     countryCode: location.country_code,
     latitude: location.latitude,
