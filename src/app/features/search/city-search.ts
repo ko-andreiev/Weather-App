@@ -25,9 +25,11 @@ interface CityOption {
   readonly id: number;
   readonly name: string;
   /**
-   * "Кіровоградська область, Україна": tells same-named cities apart. Starts with the district
-   * ("Баштанський район, …") when another result has the same name, region and country.
+   * District, e.g. "Баштанський район". Only set when another result has the same name, region
+   * and country. Shown on its own line so it is never cut off on a phone.
    */
+  readonly district?: string;
+  /** "Кіровоградська область, Україна": tells same-named cities apart. */
   readonly details: string;
   readonly link: ReturnType<typeof cityLink>;
 }
@@ -135,7 +137,8 @@ function toOptions(cities: readonly City[]): CityOption[] {
     return {
       id: city.id,
       name: city.name,
-      details: [ambiguous ? city.admin2 : undefined, place(city)].filter(Boolean).join(', '),
+      district: ambiguous ? city.admin2 : undefined,
+      details: place(city),
       link: cityLink(city.id),
     };
   });

@@ -98,10 +98,11 @@ describe('CitySearch', () => {
       b.textContent?.includes('Спробувати ще'),
     );
 
-  const rowText = (row: HTMLElement) => [
-    row.querySelector('[matListItemTitle]')?.textContent?.trim(),
-    row.querySelector('[matListItemLine]')?.textContent?.trim(),
-  ];
+  /** Title and every text line of a result row. */
+  const rowText = (row: HTMLElement) =>
+    Array.from(row.querySelectorAll('[matListItemTitle], [matListItemLine]'), (line) =>
+      line.textContent?.trim(),
+    );
 
   async function type(text: string): Promise<void> {
     input().value = text;
@@ -144,11 +145,11 @@ describe('CitySearch', () => {
       ['Київ', 'Місто Київ, Україна'],
       ['Київ', 'Миколаївська область, Україна'],
       ['Київ', 'Північна Дакота, США'],
-      ['Острів', undefined],
+      ['Острів'],
     ]);
   });
 
-  it('adds the district only where name, region and country are the same', async () => {
+  it('adds the district on its own line only where name, region and country are the same', async () => {
     await create();
     const village = { ...KYIV, name: 'Київське', admin1: 'Миколаївська область' };
     await type('Київське');
@@ -158,8 +159,8 @@ describe('CitySearch', () => {
       { ...village, id: 700711, admin1: 'Сумська Область', admin2: 'Шосткинський район' },
     ]);
     expect(items().map(rowText)).toEqual([
-      ['Київське', 'Баштанський район, Миколаївська область, Україна'],
-      ['Київське', 'Миколаївська міська рада, Миколаївська область, Україна'],
+      ['Київське', 'Баштанський район', 'Миколаївська область, Україна'],
+      ['Київське', 'Миколаївська міська рада', 'Миколаївська область, Україна'],
       ['Київське', 'Сумська Область, Україна'],
     ]);
   });
