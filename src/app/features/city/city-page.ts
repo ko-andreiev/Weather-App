@@ -210,7 +210,7 @@ export class CityPage {
     return state.kind === 'ready' ? state.city : this.foundCity();
   });
 
-  /** "Одеська Область, Україна": tells apart cities with the same name. */
+  /** "Одеська область, Україна": tells apart cities with the same name. */
   protected readonly place = computed(() => {
     const city = this.shownCity();
     return city ? cityPlace(city) : '';

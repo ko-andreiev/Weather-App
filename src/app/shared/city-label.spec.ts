@@ -1,5 +1,5 @@
 import { City } from '../core/city.model';
-import { cityPlace, labelCities } from './city-label';
+import { cityPlace, labelCities, regionName } from './city-label';
 
 const BASE: City = {
   id: 1,
@@ -12,11 +12,33 @@ const BASE: City = {
   timezone: 'Europe/Kyiv',
 };
 
+describe('regionName', () => {
+  it('writes the generic word in lower case, as Ukrainian spelling wants', () => {
+    expect(regionName('Львівська Область')).toBe('Львівська область');
+    expect(regionName('Пермський Край')).toBe('Пермський край');
+    expect(regionName('Баштанський Район')).toBe('Баштанський район');
+  });
+
+  it('keeps a capital at the start and other names as they are', () => {
+    expect(regionName('Місто Київ')).toBe('Місто Київ');
+    expect(regionName('Миколаївська область')).toBe('Миколаївська область');
+    expect(regionName('Автономна Республіка Крим')).toBe('Автономна Республіка Крим');
+    expect(regionName('Техас')).toBe('Техас');
+    expect(regionName('Областний')).toBe('Областний');
+  });
+});
+
 describe('cityPlace', () => {
   it('joins region and country and skips missing parts', () => {
     expect(cityPlace(BASE)).toBe('Миколаївська область, Україна');
     expect(cityPlace({ country: 'США' })).toBe('США');
     expect(cityPlace({})).toBe('');
+  });
+
+  it('normalizes the region as Open-Meteo writes it', () => {
+    expect(cityPlace({ admin1: 'Львівська Область', country: 'Україна' })).toBe(
+      'Львівська область, Україна',
+    );
   });
 });
 
@@ -33,5 +55,15 @@ describe('labelCities', () => {
       },
       { name: 'Київське', district: undefined, place: 'Київська область, Україна' },
     ]);
+  });
+
+  it('normalizes the region and the district', () => {
+    const city: City = { ...BASE, admin1: 'Одеська Область', admin2: 'Одеський Район' };
+    const other: City = { ...city, id: 2, admin2: 'Інший Район' };
+    expect(labelCities([city, other])[0]).toEqual({
+      name: 'Київське',
+      district: 'Одеський район',
+      place: 'Одеська область, Україна',
+    });
   });
 });
