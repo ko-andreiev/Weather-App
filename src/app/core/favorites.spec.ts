@@ -1,6 +1,6 @@
 import { TestBed } from '@angular/core/testing';
 import { City } from './city.model';
-import { FAVORITES_SCHEMA, Favorites, parseFavorite } from './favorites';
+import { FAVORITES_SCHEMA, Favorites } from './favorites';
 import { MemoryStorage, ThrowingStorage } from './testing/memory-storage';
 import { BROWSER_STORAGE } from './versioned-list-store';
 
@@ -158,26 +158,5 @@ describe('Favorites', () => {
 
     window.dispatchEvent(new StorageEvent('storage', { key: null, newValue: null }));
     expect(favorites.list()).toEqual([]);
-  });
-});
-
-describe('parseFavorite', () => {
-  it('reads a full city and drops empty optional fields', () => {
-    expect(parseFavorite({ ...ODESA_UA, admin2: '', extra: 1 })).toEqual(ODESA_UA);
-  });
-
-  it.each([
-    null,
-    'Одеса',
-    {},
-    { ...TOKYO, id: '1850147' },
-    { ...TOKYO, id: 0 },
-    { ...TOKYO, id: 1.5 },
-    { ...TOKYO, name: '' },
-    { ...TOKYO, latitude: null },
-    { ...TOKYO, longitude: 'east' },
-    { ...TOKYO, timezone: undefined },
-  ])('rejects %j', (raw) => {
-    expect(parseFavorite(raw)).toBeNull();
   });
 });

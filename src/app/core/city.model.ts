@@ -38,3 +38,57 @@ export interface GeocodingApiLocation {
 export interface GeocodingApiSearchResponse {
   results?: GeocodingApiLocation[];
 }
+
+/** A copy with only the known `City` fields, so nothing extra ends up in storage. */
+export function storedCity(city: City): City {
+  return {
+    id: city.id,
+    name: city.name,
+    admin1: city.admin1,
+    admin2: city.admin2,
+    country: city.country,
+    countryCode: city.countryCode,
+    latitude: city.latitude,
+    longitude: city.longitude,
+    timezone: city.timezone,
+  };
+}
+
+/** A `City` read back from storage, checked field by field. `null` if it cannot be shown or opened. */
+export function parseStoredCity(raw: unknown): City | null {
+  if (typeof raw !== 'object' || raw === null) {
+    return null;
+  }
+  const item = raw as Record<string, unknown>;
+  const { id, name, latitude, longitude, timezone } = item;
+  if (
+    typeof id !== 'number' ||
+    !Number.isInteger(id) ||
+    id <= 0 ||
+    typeof name !== 'string' ||
+    !name ||
+    typeof latitude !== 'number' ||
+    !Number.isFinite(latitude) ||
+    typeof longitude !== 'number' ||
+    !Number.isFinite(longitude) ||
+    typeof timezone !== 'string' ||
+    !timezone
+  ) {
+    return null;
+  }
+  return {
+    id,
+    name,
+    admin1: optionalText(item['admin1']),
+    admin2: optionalText(item['admin2']),
+    country: optionalText(item['country']),
+    countryCode: optionalText(item['countryCode']),
+    latitude,
+    longitude,
+    timezone,
+  };
+}
+
+function optionalText(value: unknown): string | undefined {
+  return typeof value === 'string' && value ? value : undefined;
+}
