@@ -25,6 +25,7 @@ import { Favorites } from '../../core/favorites';
 import { forecastResource } from '../../core/forecast-client';
 import { Forecast } from '../../core/forecast.model';
 import { GeocodingClient } from '../../core/geocoding-client';
+import { cityPlace } from '../../shared/city-label';
 import { ForecastView, toForecastView } from './forecast-view';
 
 /** What the page shows. Exactly one state at a time. */
@@ -160,7 +161,7 @@ export class CityPage {
   /** "Одеська Область, Україна": tells apart cities with the same name. */
   protected readonly place = computed(() => {
     const city = this.foundCity();
-    return city ? [city.admin1, city.country].filter(Boolean).join(', ') : '';
+    return city ? cityPlace(city) : '';
   });
 
   /** Whether the shown city is a favorite; drives the star in the header. */
