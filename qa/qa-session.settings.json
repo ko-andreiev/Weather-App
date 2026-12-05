@@ -4,7 +4,11 @@
       "Read(//home/pcone/Документи/weather-app/**)",
       "Edit(//home/pcone/Документи/weather-app/**)",
       "Grep(//home/pcone/Документи/weather-app/**)",
-      "Glob(//home/pcone/Документи/weather-app/**)"
+      "Glob(//home/pcone/Документи/weather-app/**)",
+      "Read(//home/pcone/.config/Claude/side-session-notes/**/stage-*)",
+      "Read(//home/pcone/.config/Claude/side-session-notes/**/repo-*)",
+      "Grep(//home/pcone/.config/Claude/side-session-notes/**)",
+      "Glob(//home/pcone/.config/Claude/side-session-notes/**)"
     ]
   }
 }

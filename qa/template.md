@@ -1,59 +1,61 @@
-# TC-NNN: <коротка назва>
+# TC-NNN: <short title>
 
-<!-- Назва: що перевіряємо + ключова умова, до ~8 слів.
-     Напр. «Пошук міста англійською», «Прогноз офлайн після першого візиту».
-     NNN — наскрізний номер з трьох цифр; файл називається cases/TC-NNN.md. -->
+<!-- Title: what we check + the key condition, up to ~8 words.
+     E.g. "Search for a city in English", "Forecast offline after the first visit".
+     NNN is a running three-digit number; the file is cases/TC-NNN.md. -->
 
-**Вимога:** R<N> — <назва вимоги з CLAUDE.md>
+**Requirement:** R<N> (<requirement name from CLAUDE.md>)
 
-<!-- Одна основна вимога. Якщо ТК суттєво зачіпає ще одну — додати її другим рядком:
-     **Також:** R<N> — <назва>.
-     Для R1 (публічне посилання) дописати позначку «етап 8» — перевіряється лише після деплою. -->
+<!-- One main requirement. If the TC also clearly touches another one, add it as a second line:
+     **Also:** R<N> (<name>).
+     For R1 (public link) add the mark "stage 8": it is checked only after deploy. -->
 
-## Ідея ТК
+## Idea
 
-<!-- 1–2 речення: що саме перевіряємо і навіщо — який ризик або яку поведінку ловить цей ТК.
-     Тип: позитивний / негативний / граничний.
-     Це поле НЕ передається виконавцю (етап 7). -->
+<!-- 1–2 sentences: what exactly we check and why, which risk or behavior this TC catches.
+     Type: Positive / Negative / Edge.
+     This field is NOT passed to the executor (stage 7). -->
 
-## Передумови
+## Preconditions
 
-<!-- Лише те, що можна налаштувати в Playwright до першого кроку. Кожен пункт — конкретне значення.
-     Обов'язкові рядки (навіть якщо значення «за замовчуванням»):
-       - Пристрій: телефон 375×812 (сенсорний) / десктоп 1280×800
-       - Часовий пояс пристрою: IANA-назва, напр. Europe/Kyiv
-       - Мережа: є / немає (офлайн) / запити до сервісу погоди повертають 500 / запити до пошуку міст повертають 500
-       - Обрані: порожні / містять «Львів», «Tokyo»
-     Додаткові рядки за потреби:
-       - Попередній візит: не було / був, переглянуто прогноз для «Київ» (місцевий час міста на той момент)
-       - Збережені дані браузера: порожні / пошкоджені (довільний невалідний вміст)
-       - Час пристрою: фіксована дата-час, напр. 2026-12-05 23:30 Europe/Kyiv
-     Не писати назви ключів сховища, селектори чи URL API — лише що відчуває користувач. -->
+<!-- Only what Playwright can set up before the first step. Each item has a concrete value.
+     Required lines (even when the value is the default):
+       - Device: phone 375×812 (touch) / desktop 1280×800
+       - Device time zone: IANA name, e.g. Europe/Kyiv
+       - Network: on / off (offline) / requests to the weather service return 500 / requests to the city search return 500
+       - Favorites: empty / contain «Львів», «Tokyo»
+     Extra lines when needed:
+       - Previous visit: none / yes, the forecast for «Київ» was viewed (city local time at that moment)
+       - Saved browser data: empty / corrupted (any invalid content)
+       - Device time: a fixed date and time, e.g. 2026-12-05 23:30 Europe/Kyiv
+       - Geolocation permission: granted / denied; Device coordinates: lat, lon
+     Do not write storage key names, selectors or API URLs: only what the user experiences. -->
 
-- Пристрій:
-- Часовий пояс пристрою:
-- Мережа:
-- Обрані:
+- Device:
+- Device time zone:
+- Network:
+- Favorites:
 
-## Кроки відтворення
+## Steps
 
-<!-- Нумеровані дії користувача, по одній на рядок, у термінах користувача:
-     «знайти місто "Київ"», «обрати варіант у Харківській області», «додати місто в обрані»,
-     «закрити браузер і відкрити застосунок знову», «вимкнути інтернет», «повторити спробу».
-     НЕ писати: «натиснути кнопку зі зірочкою», «клікнути #search», «ввести в input».
-     Зміна мережі посеред сценарію — це крок, а не передумова.
-     Кроки мають бути зрозумілими виконавцю без поля «Ідея ТК» і без очікуваного результату. -->
+<!-- Numbered user actions, one per line, in user terms:
+     "find the city «Київ»", "choose the option in «Харківська область»", "add the city to favorites",
+     "close the browser and open the app again", "turn off the internet", "retry".
+     Do NOT write: "click the star button", "click #search", "type into the input".
+     A network change in the middle of the scenario is a step, not a precondition.
+     Steps must be clear to the executor without the Idea field and without the expected result.
+     UI strings and city names stay in Ukrainian in «» quotes; search queries stay exactly as typed. -->
 
-1. Відкрити головну сторінку.
+1. Open the home page.
 2. ...
 
-## Очікуваний результат
+## Expected result
 
-<!-- Конкретні, перевірювані твердження — кожне можна оцінити як «так/ні» за скриншотом або текстом сторінки.
-     Якщо результат стосується проміжного кроку — вказати номер: «Після кроку 3: ...».
-     Добре: «Показано щонайменше 2 варіанти "Odesa" з різними країнами/регіонами».
-     Добре: «Години погодинних даних починаються з поточної години Токіо (UTC+9), а не Києва».
-     Погано: «Усе працює коректно», «Погода відображається нормально».
-     Це поле НЕ передається виконавцю (етап 7). -->
+<!-- Concrete, checkable statements; each one can be judged yes/no from a screenshot or page text.
+     If a result belongs to an intermediate step, give its number: "After step 3: ...".
+     Good: "At least 2 options «Odessa» with different countries/regions are shown".
+     Good: "Hourly labels start from the current hour in Tokyo (UTC+9), not in Kyiv".
+     Bad: "Everything works correctly", "The weather is displayed normally".
+     This field is NOT passed to the executor (stage 7). -->
 
 - ...
