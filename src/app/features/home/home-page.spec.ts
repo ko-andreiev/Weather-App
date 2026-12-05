@@ -1,0 +1,157 @@
+import { provideHttpClient } from '@angular/common/http';
+import { provideHttpClientTesting } from '@angular/common/http/testing';
+import { computed, signal } from '@angular/core';
+import { TestBed } from '@angular/core/testing';
+import { Router, provideRouter } from '@angular/router';
+import { RouterTestingHarness } from '@angular/router/testing';
+import { City } from '../../core/city.model';
+import { CitySuggestion } from '../../core/city-suggestion';
+import { MemoryStorage } from '../../core/testing/memory-storage';
+import { BROWSER_STORAGE } from '../../core/versioned-list-store';
+import { HomePage } from './home-page';
+
+const KYIV: City = {
+  id: 703448,
+  name: 'Київ',
+  admin1: 'Місто Київ',
+  country: 'Україна',
+  latitude: 50.45466,
+  longitude: 30.5238,
+  timezone: 'Europe/Kyiv',
+};
+
+/** Stands in for the geolocation lookup: the test decides when and what it finds. */
+class FakeCitySuggestion {
+  readonly found = signal<City | null>(null);
+  readonly declined = signal(false);
+  readonly city = computed(() => (this.declined() ? null : this.found()));
+  starts = 0;
+
+  start(): void {
+    this.starts++;
+  }
+
+  decline(): void {
+    this.declined.set(true);
+  }
+}
+
+describe('HomePage', () => {
+  let suggestion: FakeCitySuggestion;
+  let harness: RouterTestingHarness;
+
+  beforeEach(async () => {
+    suggestion = new FakeCitySuggestion();
+    TestBed.configureTestingModule({
+      providers: [
+        provideRouter([
+          { path: '', component: HomePage },
+          { path: 'city/:id', children: [] },
+        ]),
+        provideHttpClient(),
+        provideHttpClientTesting(),
+        { provide: BROWSER_STORAGE, useValue: new MemoryStorage() },
+        { provide: CitySuggestion, useValue: suggestion },
+      ],
+    });
+    harness = await RouterTestingHarness.create();
+    await harness.navigateByUrl('/', HomePage);
+  });
+
+  function element(): HTMLElement {
+    return harness.routeNativeElement as HTMLElement;
+  }
+
+  function card(): HTMLElement | null {
+    return element().querySelector('app-city-suggestion-card');
+  }
+
+  function searchInput(): HTMLInputElement {
+    return element().querySelector('input[type="search"]') as HTMLInputElement;
+  }
+
+  async function find(city: City | null): Promise<void> {
+    suggestion.found.set(city);
+    await harness.fixture.whenStable();
+  }
+
+  it('starts the lookup when opened', () => {
+    expect(suggestion.starts).toBe(1);
+  });
+
+  it('shows nothing until a city is found (denied permission, failed lookup)', async () => {
+    await find(null);
+
+    expect(card()).toBeNull();
+    expect(searchInput()).not.toBeNull();
+  });
+
+  it('suggests the city found, with region and country, above the search', async () => {
+    await find(KYIV);
+
+    const lines = [...(card()?.querySelectorAll('p') ?? [])].map((p) => p.textContent?.trim());
+    expect(lines).toEqual(['Схоже, ви тут:', 'Київ', 'Місто Київ, Україна']);
+    const order = card()?.compareDocumentPosition(searchInput()) ?? 0;
+    expect(order & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+  });
+
+  it('«Показати погоду» links to the city page', async () => {
+    await find(KYIV);
+
+    const link = card()?.querySelector('a');
+    expect(link?.textContent?.trim()).toBe('Показати погоду');
+    expect(link?.getAttribute('href')).toBe('/city/703448');
+  });
+
+  it('opens the city page only when the user taps «Показати погоду»', async () => {
+    await find(KYIV);
+    const router = TestBed.inject(Router);
+    expect(router.url).toBe('/');
+
+    card()?.querySelector('a')?.click();
+    await harness.fixture.whenStable();
+
+    expect(router.url).toBe('/city/703448');
+  });
+
+  it('«Ні» hides the card', async () => {
+    await find(KYIV);
+
+    const no = [...(card()?.querySelectorAll('button') ?? [])].find(
+      (button) => button.textContent?.trim() === 'Ні',
+    );
+    no?.click();
+    await harness.fixture.whenStable();
+
+    expect(suggestion.declined()).toBe(true);
+    expect(card()).toBeNull();
+  });
+
+  it('holds a suggestion back while the search field is focused, so the field does not jump', async () => {
+    searchInput().dispatchEvent(new FocusEvent('focusin', { bubbles: true }));
+    await find(KYIV);
+
+    expect(card()).toBeNull();
+
+    searchInput().dispatchEvent(new FocusEvent('focusout', { bubbles: true }));
+    await harness.fixture.whenStable();
+
+    expect(card()).not.toBeNull();
+  });
+
+  it('keeps a card already shown when the user starts searching', async () => {
+    await find(KYIV);
+
+    searchInput().dispatchEvent(new FocusEvent('focusin', { bubbles: true }));
+    await harness.fixture.whenStable();
+
+    expect(card()).not.toBeNull();
+  });
+
+  it('holds a suggestion back while search results are shown', async () => {
+    await harness.navigateByUrl('/?q=Одеса', HomePage);
+    await find(KYIV);
+
+    expect(card()).toBeNull();
+  });
+});

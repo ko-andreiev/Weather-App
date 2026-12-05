@@ -1,7 +1,7 @@
 # Weather app
 
 Requirements: `docs/TASK.md` (original task, Ukrainian) is the source of truth. Read it before each stage.
-Product decisions: Open-Meteo (geocoding with `language=uk`, forecast with `timezone=auto`, no API key). Own feature: when network or API fails, show the last saved forecast labeled "дані на HH:MM". The app shell is cached by a service worker (`@angular/pwa`) so it opens offline too. Hosting: Vercel, public GitHub repo; deploy happens only in stage 8, until then everything is developed and tested locally. Neutral name and look, no bank branding.
+Product decisions: Open-Meteo (geocoding with `language=uk`, forecast with `timezone=auto`, no API key). Own feature: when network or API fails, show the last saved forecast labeled "дані на HH:MM". The app shell is cached by a service worker (`@angular/pwa`) so it opens offline too. Extra feature: the home page suggests the user's city by geolocation; place names come from BigDataCloud `reverse-geocode-client` (free, no key, client-side, `localityLanguage=uk`), coordinates are rounded to 2 decimals (~1 km) before sending. Hosting: Vercel, public GitHub repo; deploy happens only in stage 8, until then everything is developed and tested locally. Neutral name and look, no bank branding.
 
 ## Stack
 

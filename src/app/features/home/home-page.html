@@ -1,4 +1,16 @@
-<section class="section" aria-labelledby="search-title">
+<!-- Always present (empty until there is a suggestion) so screen readers announce the card. -->
+<div class="suggestion" aria-live="polite">
+  @if (suggestion(); as city) {
+    <app-city-suggestion-card [city]="city" (declined)="decline()" />
+  }
+</div>
+
+<section
+  class="section"
+  aria-labelledby="search-title"
+  (focusin)="searchFocused.set(true)"
+  (focusout)="searchFocused.set(false)"
+>
   <h1 id="search-title" class="section-title">Пошук міста</h1>
   <app-city-search />
 </section>
