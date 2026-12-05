@@ -1,7 +1,7 @@
 # Weather app
 
 Requirements: `docs/TASK.md` (original task, Ukrainian) is the source of truth. Read it before each stage.
-Product decisions: Open-Meteo (geocoding with `language=uk`, forecast with `timezone=auto`, no API key). Own feature: when network or API fails, show the last saved forecast labeled "дані на HH:MM". Hosting: Vercel, public GitHub repo. Neutral name and look, no bank branding.
+Product decisions: Open-Meteo (geocoding with `language=uk`, forecast with `timezone=auto`, no API key). Own feature: when network or API fails, show the last saved forecast labeled "дані на HH:MM". The app shell is cached by a service worker (`@angular/pwa`) so it opens offline too. Hosting: Vercel, public GitHub repo; deploy happens only in stage 8, until then everything is developed and tested locally. Neutral name and look, no bank branding.
 
 ## Stack
 
@@ -14,7 +14,7 @@ Angular 22 (standalone, signals, zoneless, OnPush are defaults, do not restate t
 ## Language
 
 - Talk to the user in Ukrainian.
-- Everything in the repo is English: code, comments, commits, PRs, README, tests. UI text for users is Ukrainian. Exception: `docs/TASK.md` stays Ukrainian.
+- Everything in the repo is English: code, comments, commits, PRs, README, tests. UI text for users is Ukrainian. Exceptions: `docs/TASK.md` and the test cases in `qa/` stay Ukrainian.
 
 ## Commands
 
@@ -28,7 +28,8 @@ Angular 22 (standalone, signals, zoneless, OnPush are defaults, do not restate t
 
 ## Process
 
-- Never commit to main directly; work on a `feat/NN-name` or `fix/...` branch, push, open a PR with `gh pr create` using the template (`.github/pull_request_template.md`).
+- Never commit to main directly; work on a `<type>/NN-name` branch, push, open a PR with `gh pr create` using the template (`.github/pull_request_template.md`). `<type>` matches the stage's main commit type: `feat`, `test`, `fix`, `chore`, `docs`; `NN` is the stage number.
+- Each stage has a GitHub issue; the PR body says `Closes #<issue>`.
 - One PR per stage, merged with a merge commit (no squash). Conventional Commits, one commit per task, bugs in separate `fix:` commits.
 
 ## Never
