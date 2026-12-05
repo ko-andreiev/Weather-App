@@ -1,4 +1,5 @@
 import { City } from '../city.model';
+import { PhotonApiFeature, PhotonApiResponse } from './photon-client';
 import { PlaceHit } from './place-search-provider';
 
 /** A city as Open-Meteo returns it (`language=uk`), with the fields the ranking uses. */
@@ -20,6 +21,19 @@ export function place(
     timezone: 'UTC',
     featureCode,
     population,
+  };
+}
+
+/** A feature of a raw Photon answer, with the fields the app reads. */
+function photonFeature(
+  name: string,
+  osmValue: string,
+  latitude: number,
+  longitude: number,
+): PhotonApiFeature {
+  return {
+    geometry: { coordinates: [longitude, latitude] },
+    properties: { name, osm_value: osmValue },
   };
 }
 
@@ -156,4 +170,59 @@ export const KAMIANETS_RESULTS: City[] = [KAMIANETS, KAMIANETS_PODILSKYI];
 export const PHOTON_KAMIANETS: PlaceHit[] = [
   photonHit('Kamianets-Podilskyi', 48.6781294, 26.5854027),
   photonHit('Kamianets', 48.3606235, 32.6573282),
+];
+
+// «Kharkov» (issue #29), recorded on 2026-12-05.
+
+/**
+ * Photon's answer to «Kharkov» (`limit=10`): seven villages, then Kharkiv, which has
+ * «Kharkov» only as another name, then Haskovo and Harsovo, fuzzy spellings.
+ */
+export const PHOTON_KHARKOV_RESPONSE: PhotonApiResponse = {
+  features: [
+    photonFeature('Kharkov', 'village', 40.5065742, 43.5937557),
+    photonFeature('Kharkove', 'village', 47.338032, 35.816265),
+    photonFeature('Kharkove', 'village', 50.717113, 33.112885),
+    photonFeature('Kharkovskoye', 'village', 43.475769, 46.334373),
+    photonFeature('Kharkovskoye', 'village', 50.2041, 39.0407),
+    photonFeature('Kharkovskiy', 'village', 44.4782571, 41.1462308),
+    photonFeature("Khar'kovka", 'village', 50.422485, 46.815887),
+    photonFeature('Kharkiv', 'city', 49.9923181, 36.2310146),
+    photonFeature('Haskovo', 'city', 41.9345727, 25.5556639),
+    photonFeature('Harsovo', 'village', 41.4621586, 23.3843858),
+  ],
+};
+
+/** Open-Meteo's answer to «Kharkov»: villages and an airfield, no Харків. */
+export const KHARKOV_RESULTS: City[] = [
+  place(585961, 'Kharko', 'PPL', undefined, 40.95, 48.76667, 'Шабранський район'),
+  place(706478, 'Kharkove', 'PPL', undefined, 50.71667, 33.11667, 'Чернігівська'),
+  place(9185236, 'Kharkove', 'PPL', undefined, 47.33801, 35.81889, 'Запорізька область'),
+  place(2022620, 'Khar’kovka', 'PPL', undefined, 50.13505, 129.07768, 'Амурська область'),
+  place(11459462, 'Kharkovskiy', 'AIRF', undefined, 46.99561, 41.49263, 'Ростовська область'),
+];
+
+export const KHARKIV = place(
+  706483,
+  'Харків',
+  'PPLA',
+  1421125,
+  49.98177,
+  36.25475,
+  'Харківська Область',
+);
+
+/** Open-Meteo's answer to «Kharkiv», first hits. */
+export const KHARKIV_RESULTS: City[] = [
+  KHARKIV,
+  place(11524221, 'Харківка', 'PPL', 513, 49.01683, 30.30881, 'Черкаська область'),
+  place(706480, 'Kharkivka', 'PPL', 56, 51.70236, 34.24419, 'Сумська Область'),
+];
+
+export const HASKOVO = place(730435, 'Хасково', 'PPLA', 64564, 41.93415, 25.55557, 'Haskovo');
+
+/** Open-Meteo's answer to «Haskovo». */
+export const HASKOVO_RESULTS: City[] = [
+  HASKOVO,
+  place(7731088, 'Haskovo Malevo Airport', 'AIRP', undefined, 41.8718, 25.6048, 'Haskovo'),
 ];

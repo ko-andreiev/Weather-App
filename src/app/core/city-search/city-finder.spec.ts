@@ -10,12 +10,16 @@ import {
   OPEN_METEO_SEARCH_COUNT,
   PHOTON_BUDGET_MS,
 } from './city-finder';
-import { PhotonClient } from './photon-client';
+import { PHOTON_LIMIT, PhotonClient, toPlaceHits } from './photon-client';
 import { PlaceHit } from './place-search-provider';
 import {
   KAMIANETS,
   KAMIANETS_PODILSKYI,
   KAMIANETS_RESULTS,
+  HASKOVO_RESULTS,
+  KHARKIV,
+  KHARKIV_RESULTS,
+  KHARKOV_RESULTS,
   KIEL,
   KIEV_RESULTS,
   KYIV_CAPITAL,
@@ -24,6 +28,7 @@ import {
   LVIV,
   LVIV_RESULTS,
   PHOTON_KAMIANETS,
+  PHOTON_KHARKOV_RESPONSE,
   PHOTON_KIEV,
   PHOTON_KYIV,
   PHOTON_LEMBERG,
@@ -45,6 +50,9 @@ const OPEN_METEO: Record<string, City[]> = {
   Lemberg: LEMBERG_RESULTS,
   Lviv: LVIV_RESULTS,
   "Кам'янець": KAMIANETS_RESULTS,
+  Kharkov: KHARKOV_RESULTS,
+  Kharkiv: KHARKIV_RESULTS,
+  Haskovo: HASKOVO_RESULTS,
 };
 
 const PHOTON: Record<string, PlaceHit[]> = {
@@ -54,6 +62,8 @@ const PHOTON: Record<string, PlaceHit[]> = {
   Tokio: PHOTON_TOKIO,
   Lemberg: PHOTON_LEMBERG,
   "Кам'янець": PHOTON_KAMIANETS,
+  // The recorded answer has 10 hits; Photon returns no more than it was asked for.
+  Kharkov: toPlaceHits(PHOTON_KHARKOV_RESPONSE).slice(0, PHOTON_LIMIT),
 };
 
 describe('CityFinder', () => {
@@ -108,6 +118,13 @@ describe('CityFinder', () => {
 
       expect(cities[0]).toBe(TOKYO_CAPITAL);
       expect(cities[0].id).toBe(1850147);
+    });
+
+    it('finds Харків for «Kharkov», though Photon has it only after seven villages (#29)', async () => {
+      const cities = await search('Kharkov');
+
+      expect(cities).toContain(KHARKIV);
+      expect(openMeteoCalls).toContainEqual(['Kharkiv', RESOLVE_SEARCH_COUNT]);
     });
 
     it('finds Львів for «Lemberg»', async () => {
