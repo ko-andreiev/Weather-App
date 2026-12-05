@@ -31,11 +31,14 @@ describe('Connectivity', () => {
     return req;
   }
 
-  it.each([400, 429, 500, 503])('treats HTTP %i as the weather service failing', async (status) => {
-    const kind = await firstValueFrom(connectivity.classify(new HttpErrorResponse({ status })));
-    expect(kind).toBe('unavailable');
-    http.expectNone(() => true);
-  });
+  it.each([400, 429, 500, 502, 503])(
+    'treats HTTP %i as the weather service failing',
+    async (status) => {
+      const kind = await firstValueFrom(connectivity.classify(new HttpErrorResponse({ status })));
+      expect(kind).toBe('unavailable');
+      http.expectNone(() => true);
+    },
+  );
 
   it('treats an unreadable response as the weather service failing', async () => {
     expect(await firstValueFrom(connectivity.classify(new TypeError('Bad JSON')))).toBe(
@@ -59,6 +62,20 @@ describe('Connectivity', () => {
     const kind = firstValueFrom(connectivity.classify(NO_SERVER));
     expectProbe().flush(null, { status: 404, statusText: 'Not Found' });
     expect(await kind).toBe('unavailable');
+  });
+
+  it('probes on 504, which the service worker answers when a request fails offline', async () => {
+    const offline = firstValueFrom(
+      connectivity.classify(new HttpErrorResponse({ status: 504, statusText: 'Gateway Timeout' })),
+    );
+    expectProbe().error(new ProgressEvent('error'));
+    expect(await offline).toBe('offline');
+
+    const gatewayTimeout = firstValueFrom(
+      connectivity.classify(new HttpErrorResponse({ status: 504, statusText: 'Gateway Timeout' })),
+    );
+    expectProbe().flush('');
+    expect(await gatewayTimeout).toBe('unavailable');
   });
 
   it('says offline when our own server cannot be reached either', async () => {
