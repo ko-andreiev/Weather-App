@@ -64,5 +64,7 @@ export function toCity(location: GeocodingApiLocation): City {
     latitude: location.latitude,
     longitude: location.longitude,
     timezone: location.timezone ?? 'UTC',
+    featureCode: location.feature_code,
+    population: location.population,
   };
 }

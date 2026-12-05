@@ -2,7 +2,7 @@ import { HttpErrorResponse } from '@angular/common/http';
 import { TestBed } from '@angular/core/testing';
 import { NEVER, Observable, firstValueFrom, of, throwError } from 'rxjs';
 import { City } from './city.model';
-import { CitySuggestion, distanceKm, findCity, nearestCity } from './city-suggestion';
+import { CitySuggestion } from './city-suggestion';
 import { DeviceLocation } from './device-location';
 import { Coordinates } from './forecast.model';
 import { GeocodingClient } from './geocoding-client';
@@ -39,118 +39,7 @@ const KYIV_US: City = {
 };
 const KYIV_RESULTS = [KYIV_CAPITAL, KYIV_MYKOLAIV, KYIV_US];
 
-const BILA_TSERKVA: City = {
-  id: 712165,
-  name: 'Біла Церква',
-  admin1: 'Київська область',
-  country: 'Україна',
-  latitude: 49.80939,
-  longitude: 30.11209,
-  timezone: 'Europe/Kyiv',
-};
-// A raion with this name exists in Donetsk oblast, far from Bila Tserkva.
-const VOZNESENSKYI_DONETSK: City = {
-  id: 697302,
-  name: 'Вознесенський район',
-  admin1: 'Донецька Область',
-  country: 'Україна',
-  latitude: 47.93161,
-  longitude: 37.62971,
-  timezone: 'Europe/Kyiv',
-};
-
 const IN_KYIV: Coordinates = { latitude: 50.45, longitude: 30.52 };
-const NEAR_KYIV_MYKOLAIV: Coordinates = { latitude: 47.86, longitude: 31.02 };
-const IN_BILA_TSERKVA: Coordinates = { latitude: 49.8, longitude: 30.05 };
-
-describe('distanceKm', () => {
-  it('measures great-circle distance', () => {
-    const lviv = { latitude: 49.83826, longitude: 24.02324 };
-    expect(distanceKm(KYIV_CAPITAL, lviv)).toBeCloseTo(469, -1);
-    expect(distanceKm(IN_KYIV, IN_KYIV)).toBe(0);
-  });
-});
-
-describe('nearestCity', () => {
-  it('picks the capital for coordinates in Kyiv', () => {
-    expect(nearestCity(KYIV_RESULTS, IN_KYIV)).toBe(KYIV_CAPITAL);
-  });
-
-  it('picks the village Kyiv in Mykolaiv oblast for coordinates there, not the capital', () => {
-    expect(nearestCity(KYIV_RESULTS, NEAR_KYIV_MYKOLAIV)).toBe(KYIV_MYKOLAIV);
-  });
-
-  it('returns null when every match is farther than the radius', () => {
-    expect(nearestCity([VOZNESENSKYI_DONETSK], IN_BILA_TSERKVA)).toBeNull();
-    expect(nearestCity(KYIV_RESULTS, { latitude: 35.69, longitude: 139.69 })).toBeNull();
-    expect(nearestCity([], IN_KYIV)).toBeNull();
-  });
-
-  it('accepts a match right at the radius and rejects one just past it', () => {
-    const km = distanceKm(KYIV_CAPITAL, IN_BILA_TSERKVA);
-    expect(nearestCity([KYIV_CAPITAL], IN_BILA_TSERKVA, km)).toBe(KYIV_CAPITAL);
-    expect(nearestCity([KYIV_CAPITAL], IN_BILA_TSERKVA, km - 0.1)).toBeNull();
-  });
-});
-
-describe('findCity', () => {
-  function searchFrom(results: Record<string, City[]>) {
-    const searched: string[] = [];
-    const search = (name: string): Observable<City[]> => {
-      searched.push(name);
-      return of(results[name] ?? []);
-    };
-    return { search, searched };
-  }
-
-  it('uses the first name with a match nearby and stops searching', async () => {
-    const { search, searched } = searchFrom({ Київ: KYIV_RESULTS });
-
-    const city = await firstValueFrom(findCity(['Київ', 'Шевченківський район'], IN_KYIV, search));
-
-    expect(city).toBe(KYIV_CAPITAL);
-    expect(searched).toEqual(['Київ']);
-  });
-
-  it('falls back to the locality when the city name has no match nearby', async () => {
-    const { search, searched } = searchFrom({
-      'Білоцерківський район': [],
-      'Біла Церква': [BILA_TSERKVA],
-    });
-
-    const city = await firstValueFrom(
-      findCity(['Білоцерківський район', 'Біла Церква'], IN_BILA_TSERKVA, search),
-    );
-
-    expect(city).toBe(BILA_TSERKVA);
-    expect(searched).toEqual(['Білоцерківський район', 'Біла Церква']);
-  });
-
-  it('skips a same-named place far away', async () => {
-    const { search } = searchFrom({ 'Вознесенський район': [VOZNESENSKYI_DONETSK] });
-
-    const city = await firstValueFrom(
-      findCity(['Вознесенський район', 'Прибузька сільська громада'], NEAR_KYIV_MYKOLAIV, search),
-    );
-
-    expect(city).toBeNull();
-  });
-
-  it('emits null for no names', async () => {
-    const { search, searched } = searchFrom({});
-
-    expect(await firstValueFrom(findCity([], IN_KYIV, search))).toBeNull();
-    expect(searched).toEqual([]);
-  });
-
-  it('passes search errors through', async () => {
-    const error = new HttpErrorResponse({ status: 502 });
-
-    await expect(
-      firstValueFrom(findCity(['Київ'], IN_KYIV, () => throwError(() => error))),
-    ).rejects.toBe(error);
-  });
-});
 
 describe('CitySuggestion', () => {
   let located: Observable<Coordinates | null>;

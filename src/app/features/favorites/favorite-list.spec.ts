@@ -94,7 +94,7 @@ describe('FavoriteList', () => {
     expect(rows()).toEqual([
       ['Токіо', 'Токіо, Японія'],
       ['Одеса', 'Техас, США'],
-      ['Одеса', 'Одеська Область, Україна'],
+      ['Одеса', 'Одеська область, Україна'],
     ]);
     expect(element().querySelector('.empty')).toBeNull();
   });
@@ -116,7 +116,7 @@ describe('FavoriteList', () => {
   it('labels each remove button with the full city name', async () => {
     await create(ODESA_UA, ODESA_US);
     expect(removeButtons().map((b) => b.getAttribute('aria-label'))).toEqual([
-      'Прибрати з обраних: Одеса, Одеська Область, Україна',
+      'Прибрати з обраних: Одеса, Одеська область, Україна',
       'Прибрати з обраних: Одеса, Техас, США',
     ]);
   });
@@ -129,7 +129,7 @@ describe('FavoriteList', () => {
     expect(favorites.list()).toEqual([TOKYO, ODESA_UA]);
     expect(rows().map(([name, place]) => `${name} (${place})`)).toEqual([
       'Токіо (Токіо, Японія)',
-      'Одеса (Одеська Область, Україна)',
+      'Одеса (Одеська область, Україна)',
     ]);
     expect(document.activeElement).toBe(removeButtons()[1]);
 

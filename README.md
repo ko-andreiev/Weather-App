@@ -1,5 +1,9 @@
 # WeatherApp
 
+## Known limitations
+
+- City search uses the public Photon server (`photon.komoot.io`) to find alternative names (Kiev, Tokio, Lemberg). It states no numeric rate limit, only that "extensive usage will be throttled", with no availability guarantee ([photon.komoot.io](https://photon.komoot.io/), [komoot/photon](https://github.com/komoot/photon)). The app sends one Photon request per search, after a 300 ms pause in typing. When Photon is throttled, down or slower than 3 s, the search shows Open-Meteo results only, without an error: alternative names are then not found (for «Kiev» the capital Київ is missing). Heavy traffic would need a self-hosted Photon instance.
+
 This project was generated using [Angular CLI](https://github.com/angular/angular-cli) version 22.3.0.
 
 ## Development server
