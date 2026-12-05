@@ -1,1 +1,12 @@
-<router-outlet />
+<header class="header">
+  <mat-toolbar class="toolbar">
+    <a class="brand" routerLink="/">
+      <mat-icon aria-hidden="true">partly_cloudy_day</mat-icon>
+      <span>Погода</span>
+    </a>
+  </mat-toolbar>
+</header>
+
+<main class="content">
+  <router-outlet />
+</main>
