@@ -18,9 +18,10 @@ const MAYBE_UNREACHED = new Set([0, 504]);
 
 /**
  * How long the probe may take. On a network that drops packets it would otherwise hang, and
- * the page would keep loading. No answer in time counts as no internet.
+ * the page would keep loading. No answer in time counts as no internet. The probe is a tiny
+ * HEAD request to this app's own host, so a working connection answers well within this.
  */
-export const PROBE_TIMEOUT_MS = 5_000;
+export const PROBE_TIMEOUT_MS = 3_000;
 
 @Service()
 export class Connectivity {
