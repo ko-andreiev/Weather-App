@@ -14,6 +14,7 @@ import {
   formatTemperature,
   formatWindSpeed,
 } from '../../shared/units';
+import { IconName } from '../../shared/icons';
 import { describeWeather } from '../../shared/weather-code';
 
 /** Display-ready strings for the city page, built once per forecast instead of in the template. */
@@ -26,7 +27,7 @@ export interface CurrentView {
   readonly temperature: string;
   readonly feelsLike: string;
   readonly description: string;
-  readonly icon: string;
+  readonly icon: IconName;
   readonly wind: string;
   readonly humidity: string;
   /** City-local time of the reading, "23:15". */
@@ -46,7 +47,7 @@ export interface DayView {
   /** "5 грудня". */
   readonly dateText: string;
   readonly description: string;
-  readonly icon: string;
+  readonly icon: IconName;
   readonly max: string;
   readonly min: string;
   readonly precipitation: string;

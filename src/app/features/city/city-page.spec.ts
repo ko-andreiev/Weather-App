@@ -13,6 +13,7 @@ import { PROBE_TIMEOUT_MS } from '../../core/connectivity';
 import { jsonResponse, stubFetch } from '../../core/testing/fake-fetch';
 import { MemoryStorage } from '../../core/testing/memory-storage';
 import { BROWSER_STORAGE } from '../../core/versioned-list-store';
+import { provideIcons } from '../../shared/icons';
 import { CLOCK_TICK_MS, CityPage, REFRESH_AFTER_MS } from './city-page';
 import {
   HONOLULU_LOCATION,
@@ -38,6 +39,7 @@ describe('CityPage', () => {
         provideHttpClient(),
         provideHttpClientTesting(),
         provideRouter([]),
+        provideIcons(),
         { provide: BROWSER_STORAGE, useValue: new MemoryStorage() },
       ],
     });
@@ -274,6 +276,14 @@ describe('CityPage', () => {
       return element().querySelector('.place button.favorite');
     }
 
+    /** The SVG icon name the star shows; the svg itself must be there, never ligature text. */
+    function starIcon(): string | null {
+      const icon = star()?.querySelector('mat-icon');
+      expect(icon?.querySelector('svg')).not.toBeNull();
+      expect(icon?.textContent).toBe('');
+      return icon?.getAttribute('data-mat-icon-name') ?? null;
+    }
+
     async function openTokyo(): Promise<void> {
       await open('1850147');
       expectCityLookup(1850147).flush(TOKYO_LOCATION);
@@ -287,17 +297,20 @@ describe('CityPage', () => {
       const favorites = TestBed.inject(Favorites);
       expect(star()?.getAttribute('aria-label')).toBe('Додати в обрані');
       expect(star()?.classList).not.toContain('favorite-on');
+      expect(starIcon()).toBe('star');
 
       star()?.click();
       await settle();
       expect(favorites.list()).toEqual([toCity(TOKYO_LOCATION)]);
       expect(star()?.getAttribute('aria-label')).toBe('Прибрати з обраних');
       expect(star()?.classList).toContain('favorite-on');
+      expect(starIcon()).toBe('star_filled');
 
       star()?.click();
       await settle();
       expect(favorites.list()).toEqual([]);
       expect(star()?.getAttribute('aria-label')).toBe('Додати в обрані');
+      expect(starIcon()).toBe('star');
     });
 
     it('shows a city that is already a favorite as one', async () => {

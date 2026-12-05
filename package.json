@@ -8,9 +8,8 @@
     "watch": "ng build --watch --configuration development",
     "test": "ng test --watch=false",
     "test:watch": "ng test",
-    "lint": "ng lint && prettier --check . && node scripts/icon-font.mjs --check",
-    "format": "prettier --write .",
-    "icons": "node scripts/icon-font.mjs"
+    "lint": "ng lint && prettier --check .",
+    "format": "prettier --write ."
   },
   "private": true,
   "packageManager": "npm@10.9.9",
