@@ -8,3 +8,8 @@
   margin: 0 0 8px;
   font: var(--mat-sys-title-medium);
 }
+
+// Takes no room (cancels the flex gap) until there is a card to show.
+.suggestion:empty {
+  margin-block-end: -24px;
+}
