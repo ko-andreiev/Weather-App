@@ -126,8 +126,16 @@ export class CityPage {
       (previous && previous.source.city === source.city ? previous.value : undefined),
   });
 
-  /** The error of the request that failed (city lookup or forecast), if any. */
-  private readonly failure = computed(() => this.city.error() ?? this.forecast.error());
+  /**
+   * The error of the request that failed (city lookup or forecast), if any. A resource keeps its
+   * error while it reloads, so a retry that is running counts as no failure: the page shows it
+   * is loading instead of the old error.
+   */
+  private readonly failure = computed(
+    () =>
+      (this.city.isLoading() ? undefined : this.city.error()) ??
+      (this.forecast.isLoading() ? undefined : this.forecast.error()),
+  );
 
   /**
    * The forecast saved for this city on an earlier visit, with its view, if it still has days to

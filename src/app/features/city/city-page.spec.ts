@@ -191,6 +191,8 @@ describe('CityPage', () => {
     expect(text('[role="alert"]')).toContain("Немає з'єднання з інтернетом");
     retryButton()?.click();
     await settle();
+    expect(element().querySelector('[role="alert"]')).toBeNull();
+    expect(text('.loading')).toContain('Завантажуємо погоду');
 
     expectCityLookup(1850147).flush(TOKYO_LOCATION);
     await settle();
