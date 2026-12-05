@@ -15,7 +15,7 @@ Angular 22 (standalone, signals, zoneless, OnPush are defaults, do not restate t
 ## Language
 
 - Talk to the user in Ukrainian.
-- Everything in the repo is English: code, comments, commits, PRs, README, tests. UI text for users is Ukrainian. Exceptions: `docs/TASK.md` and the test cases in `qa/` stay Ukrainian.
+- Everything in the repo is English: code, comments, commits, PRs, README, tests. UI text for users is Ukrainian. Exception: `docs/TASK.md` stays Ukrainian. Test cases in `qa/` are English; UI strings and place names inside them stay Ukrainian in «» quotes.
 
 ## Commands
 
