@@ -344,6 +344,41 @@ describe('CityPage', () => {
       });
     });
 
+    it('shows the saved forecast right away while loading, then replaces it with fresh data', async () => {
+      save();
+      await open('1850147');
+
+      expect(element().querySelector('.loading')).toBeNull();
+      expect(text('.city-name')).toBe('Токіо');
+      expect(text('.now-temperature')).toBe('0°');
+      expect(text('.updating')).toBe('Оновлюємо прогноз… Показано дані на 00:30.');
+      expect(element().querySelector('.updating')?.getAttribute('role')).toBe('status');
+
+      expectCityLookup(1850147).flush(TOKYO_LOCATION);
+      await settle();
+      expect(text('.updating')).toContain('Оновлюємо прогноз');
+
+      expectForecast().flush({
+        ...TOKYO_RESPONSE,
+        current: { ...TOKYO_RESPONSE.current, time: '2026-12-06T00:45', temperature_2m: 5.2 },
+      });
+      await settle();
+      expect(element().querySelector('.updating')).toBeNull();
+      expect(element().querySelector('.stale')).toBeNull();
+      expect(text('.now-temperature')).toBe('5°');
+      expect(text('.reading-time')).toBe('00:45');
+    });
+
+    it('does not show «Оновлюємо» for a city without a saved forecast', async () => {
+      await open('1850147');
+      expect(element().querySelector('.updating')).toBeNull();
+      expect(text('.loading')).toContain('Завантажуємо погоду');
+      expectCityLookup(1850147).flush(TOKYO_LOCATION);
+      await settle();
+      expectForecast().flush(TOKYO_RESPONSE);
+      await settle();
+    });
+
     it('shows the saved city and forecast when the city lookup fails offline', async () => {
       save();
       goOffline();
@@ -358,6 +393,7 @@ describe('CityPage', () => {
       );
       expect(element().querySelectorAll('.day')).toHaveLength(7);
       expect(element().querySelector('.message')).toBeNull();
+      expect(element().querySelector('.updating')).toBeNull();
       expect(retryButton()).not.toBeNull();
       expect(TestBed.inject(Title).getTitle()).toBe('Токіо — Погода');
       http.expectNone((r) => r.url === FORECAST_API_URL);
@@ -401,7 +437,8 @@ describe('CityPage', () => {
       retryButton()?.click();
       await settle();
       const lookup = expectCityLookup(1850147);
-      expect(element().querySelector('[role="status"]')).toBeNull();
+      expect(element().querySelector('.loading')).toBeNull();
+      expect(text('.updating')).toContain('Оновлюємо прогноз');
       expect(element().querySelectorAll('.day')).toHaveLength(7);
 
       lookup.flush(TOKYO_LOCATION);
@@ -661,20 +698,19 @@ describe('CityPage on a network that never answers', () => {
     return element.querySelector(selector)?.textContent?.replace(/\s+/g, ' ').trim() ?? '';
   }
 
-  it('stops loading and shows the saved forecast, then says there is no internet', async () => {
+  it('shows the saved forecast at once, then says there is no internet', async () => {
     TestBed.inject(SavedForecasts).save(
       toCity(TOKYO_LOCATION),
       parseForecast(TOKYO_RESPONSE),
       NOW - 3_600_000,
     );
     await openTokyoWithForecastHanging();
-    expect(text('[role="status"]')).toContain('Завантажуємо погоду');
+    expect(text('.now-temperature')).toBe('0°');
+    expect(text('.updating')).toContain('Оновлюємо прогноз');
 
     await advance(API_TIMEOUT_MS);
-    expect(text('[role="status"]')).toBe('');
-    expect(text('.now-temperature')).toBe('0°');
-
     await advance(PROBE_TIMEOUT_MS);
+    expect(text('.updating')).toBe('');
     expect(text('.stale-text')).toBe(
       "Не вдалося оновити: немає з'єднання з інтернетом. Показано дані на 00:30.",
     );
@@ -685,7 +721,7 @@ describe('CityPage on a network that never answers', () => {
     await advance(API_TIMEOUT_MS);
     await advance(PROBE_TIMEOUT_MS);
 
-    expect(text('[role="status"]')).toBe('');
+    expect(text('.loading')).toBe('');
     expect(text('.message')).toContain("Немає з'єднання з інтернетом");
     expect(text('.message')).toContain('Спробувати ще');
   });

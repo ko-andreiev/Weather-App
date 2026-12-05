@@ -43,6 +43,11 @@ export type CityPageState =
        * or saved in storage on an earlier visit.
        */
       readonly refreshError?: LoadErrorKind;
+      /**
+       * Set while the forecast shown is the copy saved on an earlier visit and fresh data is
+       * still loading (or the failure is still being explained).
+       */
+      readonly updating?: boolean;
     };
 
 const APP_TITLE = 'Погода';
@@ -63,8 +68,9 @@ export const REFRESH_AFTER_MS = 15 * 60_000;
  * forecast stays on screen with a note saying it could not be updated.
  *
  * Works offline too: every forecast that loads is saved with its city (`SavedForecasts`). When
- * the city lookup or the forecast fails and there is no forecast in memory, the saved copy is
- * shown with the same note, "дані на 14:30" in the city's time.
+ * the page opens, the saved copy is shown right away with "Оновлюємо прогноз…" and replaced as
+ * soon as fresh data loads. If loading fails, it stays with the same note as a failed refresh,
+ * "дані на 14:30" in the city's time.
  */
 @Component({
   selector: 'app-city-page',
@@ -149,16 +155,6 @@ export class CityPage {
       : undefined;
   });
 
-  /**
-   * True once loading has failed for this city: from then on the saved copy is shown until fresh
-   * data arrives, also while a retry is running. Reset when the city changes.
-   */
-  private readonly fallingBack = linkedSignal<{ id: number; failed: boolean }, boolean>({
-    source: () => ({ id: this.id(), failed: this.failure() !== undefined }),
-    computation: (source, previous) =>
-      source.failed || (previous?.source.id === source.id && previous.value),
-  });
-
   /** No internet, or the weather service? May take a request to this app's own server. */
   private readonly failureKind = rxResource({
     params: () => this.failure(),
@@ -191,13 +187,15 @@ export class CityPage {
     if (this.city.hasValue() && !this.city.value()) {
       return { kind: 'not-found' };
     }
-    const saved = this.fallingBack() ? this.saved() : undefined;
+    // No fresh forecast yet: show the saved one while loading, and keep it if loading fails.
+    const saved = this.saved();
     if (saved) {
       return {
         kind: 'ready',
         city: city ?? saved.city,
         forecast: saved.forecast,
         refreshError: reason,
+        updating: !reason,
       };
     }
     if (this.failure()) {

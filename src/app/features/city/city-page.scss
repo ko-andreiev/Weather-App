@@ -129,6 +129,22 @@ ol {
   margin-inline-start: auto;
 }
 
+// Saved forecast on screen while fresh data loads
+
+.updating {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 12px 16px;
+  border-radius: var(--mat-sys-corner-medium);
+  background-color: var(--mat-sys-surface-container);
+  color: var(--mat-sys-on-surface-variant);
+
+  mat-progress-spinner {
+    flex: none;
+  }
+}
+
 // Current weather
 
 .current mat-card {

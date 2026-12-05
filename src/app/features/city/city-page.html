@@ -76,6 +76,11 @@
         }
         <button mat-button type="button" (click)="retry()">Спробувати ще</button>
       </div>
+    } @else if (view.updating) {
+      <div class="updating" role="status">
+        <mat-progress-spinner mode="indeterminate" diameter="20" aria-hidden="true" />
+        <p class="stale-text">Оновлюємо прогноз… Показано дані на {{ current.asOf }}.</p>
+      </div>
     }
     <section class="current" aria-labelledby="current-title">
       <h2 id="current-title" class="section-title">Зараз</h2>
