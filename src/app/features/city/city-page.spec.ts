@@ -1,0 +1,376 @@
+import { provideHttpClient } from '@angular/common/http';
+import { HttpTestingController, provideHttpClientTesting } from '@angular/common/http/testing';
+import { ComponentFixture, TestBed } from '@angular/core/testing';
+import { Title } from '@angular/platform-browser';
+import { provideRouter } from '@angular/router';
+import { CONNECTIVITY_PROBE_URL } from '../../core/connectivity';
+import { FORECAST_API_URL } from '../../core/forecast-client';
+import { GEOCODING_API_URL } from '../../core/geocoding-client';
+import { CLOCK_TICK_MS, CityPage, REFRESH_AFTER_MS } from './city-page';
+import {
+  HONOLULU_LOCATION,
+  HONOLULU_RESPONSE,
+  NOW,
+  TOKYO_LOCATION,
+  TOKYO_RESPONSE,
+} from './forecast.fixtures';
+
+describe('CityPage', () => {
+  let http: HttpTestingController;
+  let fixture: ComponentFixture<CityPage>;
+
+  beforeEach(() => {
+    vi.useFakeTimers({ toFake: ['Date'] });
+    vi.setSystemTime(NOW);
+    TestBed.configureTestingModule({
+      providers: [provideHttpClient(), provideHttpClientTesting(), provideRouter([])],
+    });
+    http = TestBed.inject(HttpTestingController);
+  });
+
+  afterEach(() => {
+    http.verify();
+    vi.useRealTimers();
+    vi.restoreAllMocks();
+  });
+
+  async function open(id: string): Promise<void> {
+    fixture = TestBed.createComponent(CityPage);
+    fixture.componentRef.setInput('id', id);
+    await settle();
+  }
+
+  /**
+   * Lets resources pick up responses, start the next request and render. Not `whenStable()`:
+   * it waits for open requests, which here stay open until the test flushes them.
+   */
+  async function settle(): Promise<void> {
+    TestBed.tick();
+    await new Promise((resolve) => setTimeout(resolve));
+    TestBed.tick();
+  }
+
+  function expectCityLookup(id: number) {
+    const req = http.expectOne((r) => r.url === `${GEOCODING_API_URL}/get`);
+    expect(req.request.params.get('id')).toBe(String(id));
+    return req;
+  }
+
+  function expectForecast() {
+    return http.expectOne((r) => r.url === FORECAST_API_URL);
+  }
+
+  /** The request to our own server that tells "no internet" from "weather service down". */
+  function expectProbe() {
+    return http.expectOne((r) => r.url === CONNECTIVITY_PROBE_URL);
+  }
+
+  function element(): HTMLElement {
+    return fixture.nativeElement as HTMLElement;
+  }
+
+  function text(selector = ':scope'): string {
+    return element().querySelector(selector)?.textContent?.replace(/\s+/g, ' ').trim() ?? '';
+  }
+
+  function dayLabels(): string[] {
+    return [...element().querySelectorAll('.day-label')].map((el) => el.textContent?.trim() ?? '');
+  }
+
+  function retryButton(): HTMLButtonElement | null {
+    return [...element().querySelectorAll('button')].find((b) =>
+      b.textContent?.includes('Спробувати ще'),
+    ) as HTMLButtonElement | null;
+  }
+
+  it('shows a loading state, then the city, current weather and 7 days', async () => {
+    await open('1850147');
+    expect(element().querySelector('[role="status"]')?.textContent).toContain(
+      'Завантажуємо погоду',
+    );
+
+    expectCityLookup(1850147).flush(TOKYO_LOCATION);
+    await settle();
+    expect(text('.city-name')).toBe('Токіо');
+    expect(text('.region')).toBe('Токіо, Японія');
+    expect(element().querySelector('[role="status"]')).not.toBeNull();
+
+    const forecast = expectForecast();
+    expect(forecast.request.params.get('latitude')).toBe('35.6895');
+    forecast.flush(TOKYO_RESPONSE);
+    await settle();
+
+    expect(element().querySelector('[role="status"]')).toBeNull();
+    expect(text('.now-temperature')).toBe('0°');
+    expect(text('.now-description')).toBe('Мінлива хмарність');
+    expect(text('.current')).toContain('Відчувається як');
+    expect(text('.current')).toContain('4,2 м/с');
+    expect(text('.current')).toContain('77%');
+    expect(element().querySelectorAll('.day')).toHaveLength(7);
+  });
+
+  it("uses Tokyo's own date and time, not the device's (already 6 December there)", async () => {
+    await open('1850147');
+    expectCityLookup(1850147).flush(TOKYO_LOCATION);
+    await settle();
+    expectForecast().flush(TOKYO_RESPONSE);
+    await settle();
+
+    expect(text('.reading-time')).toBe('00:30');
+    expect(dayLabels().slice(0, 3)).toEqual(['Сьогодні', 'Завтра', 'Вівторок']);
+    expect(text('.day-date')).toBe('6 грудня');
+  });
+
+  it("uses Honolulu's own date and time, not the device's (still 5 December there)", async () => {
+    await open('5856195');
+    expectCityLookup(5856195).flush(HONOLULU_LOCATION);
+    await settle();
+    expectForecast().flush(HONOLULU_RESPONSE);
+    await settle();
+
+    expect(text('.reading-time')).toBe('05:30');
+    expect(dayLabels().slice(0, 3)).toEqual(['Сьогодні', 'Завтра', 'Понеділок']);
+    expect(text('.day-date')).toBe('5 грудня');
+  });
+
+  it('puts the city name in the page title', async () => {
+    await open('1850147');
+    expect(TestBed.inject(Title).getTitle()).toBe('Погода');
+    expectCityLookup(1850147).flush(TOKYO_LOCATION);
+    await settle();
+    expect(TestBed.inject(Title).getTitle()).toBe('Токіо — Погода');
+    expectForecast().flush(TOKYO_RESPONSE);
+    await settle();
+    expect(TestBed.inject(Title).getTitle()).toBe('Токіо — Погода');
+  });
+
+  it('says the city is not found for an unknown id and links back to search', async () => {
+    await open('1');
+    expectCityLookup(1).flush(
+      { error: true, reason: 'Location ID not found.' },
+      { status: 400, statusText: 'Bad Request' },
+    );
+    await settle();
+
+    expect(text('[role="alert"]')).toContain('Місто не знайдено');
+    const links = [...element().querySelectorAll('a')].map((a) => a.getAttribute('href'));
+    expect(links).toContain('/');
+    expect(TestBed.inject(Title).getTitle()).toBe('Місто не знайдено — Погода');
+    http.expectNone((r) => r.url === FORECAST_API_URL);
+  });
+
+  it('says the city is not found for a non-numeric id without a request', async () => {
+    await open('abc');
+    await settle();
+    expect(text('[role="alert"]')).toContain('Місто не знайдено');
+  });
+
+  it('reports no connection when the city lookup fails, and retries the lookup', async () => {
+    await open('1850147');
+    expectCityLookup(1850147).error(new ProgressEvent('error'));
+    await settle();
+    expectProbe().error(new ProgressEvent('error'));
+    await settle();
+
+    expect(text('[role="alert"]')).toContain("Немає з'єднання з інтернетом");
+    retryButton()?.click();
+    await settle();
+
+    expectCityLookup(1850147).flush(TOKYO_LOCATION);
+    await settle();
+    expectForecast().flush(TOKYO_RESPONSE);
+    await settle();
+    expect(element().querySelector('[role="alert"]')).toBeNull();
+    expect(element().querySelectorAll('.day')).toHaveLength(7);
+  });
+
+  it('reports a failing weather service, and retries only the forecast', async () => {
+    await open('1850147');
+    expectCityLookup(1850147).flush(TOKYO_LOCATION);
+    await settle();
+    expectForecast().flush(null, { status: 503, statusText: 'Service Unavailable' });
+    await settle();
+
+    expect(text('[role="alert"]')).toContain('Сервіс погоди не відповідає');
+    expect(text('.city-name')).toBe('Токіо');
+    retryButton()?.click();
+    await settle();
+
+    http.expectNone((r) => r.url.startsWith(GEOCODING_API_URL));
+    expectForecast().flush(TOKYO_RESPONSE);
+    await settle();
+    expect(element().querySelector('[role="alert"]')).toBeNull();
+    expect(element().querySelectorAll('.day')).toHaveLength(7);
+  });
+
+  it('reports no connection when neither the forecast nor our own server can be reached', async () => {
+    await open('1850147');
+    expectCityLookup(1850147).flush(TOKYO_LOCATION);
+    await settle();
+    expectForecast().error(new ProgressEvent('error'));
+    await settle();
+    expect(element().querySelector('[role="status"]')).not.toBeNull();
+    expectProbe().error(new ProgressEvent('error'));
+    await settle();
+
+    expect(text('[role="alert"]')).toContain("Немає з'єднання з інтернетом");
+    expect(retryButton()).not.toBeNull();
+  });
+
+  it('blames the weather service when only Open-Meteo cannot be reached', async () => {
+    await open('1850147');
+    expectCityLookup(1850147).flush(TOKYO_LOCATION);
+    await settle();
+    expectForecast().error(new ProgressEvent('error'));
+    await settle();
+    expectProbe().flush('');
+    await settle();
+
+    expect(text('[role="alert"]')).toContain('Сервіс погоди не відповідає');
+    expect(text('[role="alert"]')).not.toContain("Немає з'єднання");
+    retryButton()?.click();
+    await settle();
+    expectForecast().flush(TOKYO_RESPONSE);
+    await settle();
+    expect(element().querySelectorAll('.day')).toHaveLength(7);
+  });
+
+  it('reports no connection without a probe when the browser is offline', async () => {
+    vi.spyOn(navigator, 'onLine', 'get').mockReturnValue(false);
+    await open('1850147');
+    expectCityLookup(1850147).error(new ProgressEvent('error'));
+    await settle();
+
+    expect(text('[role="alert"]')).toContain("Немає з'єднання з інтернетом");
+  });
+
+  it('reports a failing weather service when the city lookup answers 500', async () => {
+    await open('1850147');
+    expectCityLookup(1850147).flush(null, { status: 500, statusText: 'Server Error' });
+    await settle();
+    expect(text('[role="alert"]')).toContain('Сервіс погоди не відповідає');
+  });
+
+  describe('keeping itself fresh without a page reload', () => {
+    const MINUTE = CLOCK_TICK_MS;
+
+    beforeEach(() => {
+      // Also fake intervals, so the page clock can be moved forward.
+      vi.useRealTimers();
+      vi.useFakeTimers({ toFake: ['Date', 'setInterval', 'clearInterval'] });
+      vi.setSystemTime(NOW);
+      vi.spyOn(document, 'visibilityState', 'get').mockReturnValue('visible');
+    });
+
+    async function openTokyo(): Promise<void> {
+      await open('1850147');
+      expectCityLookup(1850147).flush(TOKYO_LOCATION);
+      await settle();
+      expectForecast().flush(TOKYO_RESPONSE);
+      await settle();
+    }
+
+    async function advance(ms: number): Promise<void> {
+      vi.advanceTimersByTime(ms);
+      await settle();
+    }
+
+    it("moves «Сьогодні» to the next day at the city's midnight", async () => {
+      // 23:59:30 on 6 December in Tokyo.
+      vi.setSystemTime(Date.UTC(2026, 11, 6, 14, 59, 30));
+      await openTokyo();
+      expect(dayLabels()[0]).toBe('Сьогодні');
+      expect(text('.day-date')).toBe('6 грудня');
+
+      await advance(MINUTE);
+      expect(dayLabels().slice(0, 2)).toEqual(['Сьогодні', 'Завтра']);
+      expect(text('.day-date')).toBe('7 грудня');
+      expect(element().querySelectorAll('.day')).toHaveLength(6);
+    });
+
+    it('reloads the forecast every 15 minutes, keeping the old one on screen meanwhile', async () => {
+      await openTokyo();
+      await advance(REFRESH_AFTER_MS - MINUTE);
+      http.expectNone((r) => r.url === FORECAST_API_URL);
+
+      await advance(MINUTE);
+      const refresh = expectForecast();
+      expect(element().querySelector('[role="status"]')).toBeNull();
+      expect(element().querySelectorAll('.day')).toHaveLength(7);
+
+      refresh.flush({
+        ...TOKYO_RESPONSE,
+        current: { ...TOKYO_RESPONSE.current, time: '2026-12-06T00:45', temperature_2m: 5.2 },
+      });
+      await settle();
+      expect(text('.now-temperature')).toBe('5°');
+      expect(text('.reading-time')).toBe('00:45');
+      http.expectNone((r) => r.url.startsWith(GEOCODING_API_URL));
+    });
+
+    it('keeps the last forecast and says it is not updated when a refresh fails', async () => {
+      await openTokyo();
+      await advance(REFRESH_AFTER_MS);
+      expectForecast().flush(null, { status: 503, statusText: 'Service Unavailable' });
+      await settle();
+
+      expect(text('.stale-text')).toBe(
+        'Не вдалося оновити: сервіс погоди не відповідає. Показано дані на 00:30.',
+      );
+      expect(element().querySelectorAll('.day')).toHaveLength(7);
+      expect(element().querySelector('.message')).toBeNull();
+
+      (element().querySelector('.stale button') as HTMLButtonElement).click();
+      await settle();
+      expectForecast().flush(TOKYO_RESPONSE);
+      await settle();
+      expect(element().querySelector('.stale')).toBeNull();
+    });
+
+    it('says the data is not updated without internet, and retries when back online', async () => {
+      await openTokyo();
+      await advance(REFRESH_AFTER_MS);
+      expectForecast().error(new ProgressEvent('error'));
+      await settle();
+      expectProbe().error(new ProgressEvent('error'));
+      await settle();
+      expect(text('.stale')).toContain("Не вдалося оновити: немає з'єднання з інтернетом");
+
+      window.dispatchEvent(new Event('online'));
+      await settle();
+      expectForecast().flush(TOKYO_RESPONSE);
+      await settle();
+      expect(element().querySelector('.stale')).toBeNull();
+    });
+
+    it('does not refresh a hidden tab, and catches up when it becomes visible', async () => {
+      const visibility = vi.spyOn(document, 'visibilityState', 'get').mockReturnValue('hidden');
+      await openTokyo();
+      await advance(REFRESH_AFTER_MS * 2);
+      http.expectNone((r) => r.url === FORECAST_API_URL);
+
+      visibility.mockReturnValue('visible');
+      document.dispatchEvent(new Event('visibilitychange'));
+      await settle();
+      expectForecast().flush(TOKYO_RESPONSE);
+      await settle();
+    });
+
+    it('retries a failed first load when back online', async () => {
+      await open('1850147');
+      expectCityLookup(1850147).error(new ProgressEvent('error'));
+      await settle();
+      expectProbe().error(new ProgressEvent('error'));
+      await settle();
+      expect(text('[role="alert"]')).toContain("Немає з'єднання з інтернетом");
+
+      window.dispatchEvent(new Event('online'));
+      await settle();
+      expectCityLookup(1850147).flush(TOKYO_LOCATION);
+      await settle();
+      expectForecast().flush(TOKYO_RESPONSE);
+      await settle();
+      expect(element().querySelectorAll('.day')).toHaveLength(7);
+    });
+  });
+});
