@@ -6,13 +6,19 @@ import { MatIconModule } from '@angular/material/icon';
 import { MatInputModule } from '@angular/material/input';
 import { MatListModule } from '@angular/material/list';
 import { MatProgressBarModule } from '@angular/material/progress-bar';
-import { RouterLink } from '@angular/router';
-import { Subject } from 'rxjs';
+import { ActivatedRoute, Router, RouterLink } from '@angular/router';
+import { Subject, tap } from 'rxjs';
 import { City } from '../../core/city.model';
 import { Connectivity } from '../../core/connectivity';
 import { GeocodingClient } from '../../core/geocoding-client';
 import { cityLink } from '../city/city-link';
 import { IDLE, MIN_QUERY_LENGTH, SearchState, citySearchStates } from './city-search-state';
+
+/** URL query parameter that keeps the search text, e.g. `/?q=Київ`. */
+export const QUERY_PARAM = 'q';
+
+/** Same as the input's `maxlength`. */
+const MAX_QUERY_LENGTH = 100;
 
 /** One row of the results list. */
 interface CityOption {
@@ -27,6 +33,9 @@ interface CityOption {
  * City search by name (Ukrainian or English). Shows matching cities with region and country;
  * picking one opens its city page. Explains what is going on in every state and offers a retry
  * when the search fails.
+ *
+ * The searched text is kept in the URL (`?q=`), replacing the history entry, so going back from
+ * a city page (or reloading) shows the same results again.
  */
 @Component({
   selector: 'app-city-search',
@@ -45,16 +54,21 @@ interface CityOption {
 export class CitySearch {
   private readonly geocoding = inject(GeocodingClient);
   private readonly connectivity = inject(Connectivity);
+  private readonly router = inject(Router);
+  private readonly route = inject(ActivatedRoute);
   private readonly queries = new Subject<string>();
   private readonly retries = new Subject<void>();
 
+  private readonly restoredQuery = (this.queryInUrl() ?? '').slice(0, MAX_QUERY_LENGTH);
+
   /** The text in the field, as typed. */
-  protected readonly text = signal('');
+  protected readonly text = signal(this.restoredQuery);
 
   protected readonly state = toSignal(
     citySearchStates(this.queries, this.retries, (query) => this.geocoding.search(query), {
+      initialQuery: this.restoredQuery,
       classify: (error) => this.connectivity.classify(error),
-    }),
+    }).pipe(tap((state) => this.keepQueryInUrl(state))),
     { initialValue: IDLE },
   );
 
@@ -80,6 +94,23 @@ export class CitySearch {
 
   protected retry(): void {
     this.retries.next();
+  }
+
+  private queryInUrl(): string | null {
+    return this.route.snapshot.queryParamMap.get(QUERY_PARAM);
+  }
+
+  private keepQueryInUrl(state: SearchState): void {
+    const query = state.status === 'idle' ? null : state.query;
+    if (query === this.queryInUrl()) {
+      return;
+    }
+    void this.router.navigate([], {
+      relativeTo: this.route,
+      queryParams: { [QUERY_PARAM]: query },
+      queryParamsHandling: 'merge',
+      replaceUrl: true,
+    });
   }
 
   /** Enter (the "search" key on a phone keyboard) hides the keyboard so the results are visible. */

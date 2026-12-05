@@ -41,6 +41,8 @@ export interface SearchOptions {
   readonly debounceMs?: number;
   readonly minLength?: number;
   readonly timeoutMs?: number;
+  /** A query to search right away, without the debounce, e.g. restored from the URL. */
+  readonly initialQuery?: string;
   /** Tells "no internet" from "the service failed", e.g. `Connectivity.classify`. */
   readonly classify: (error: unknown) => Observable<LoadErrorKind>;
 }
@@ -55,6 +57,7 @@ export interface SearchOptions {
  *   replaces the results for what the user typed last.
  * - A request with no answer within `timeoutMs` fails like any other error.
  * - Errors are explained by `classify` (offline or service unavailable).
+ * - `initialQuery` is searched immediately; typing the same text again sends nothing.
  * - Each emission of `retries` repeats the current query (for the "Спробувати ще" button).
  * - Errors become an `error` state instead of ending the stream, so search keeps working.
  */
@@ -70,6 +73,7 @@ export function citySearchStates(
     timeoutMs = SEARCH_TIMEOUT_MS,
     classify,
   } = options;
+  const initialQuery = normalizeQuery(options.initialQuery ?? '');
 
   const attempt = (query: string): Observable<SearchState> =>
     search(query).pipe(
@@ -86,6 +90,7 @@ export function citySearchStates(
   return queries.pipe(
     map(normalizeQuery),
     debounceTime(debounceMs),
+    (typed) => (initialQuery ? typed.pipe(startWith(initialQuery)) : typed),
     distinctUntilChanged(),
     switchMap((query) =>
       query.length < minLength

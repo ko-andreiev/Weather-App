@@ -181,6 +181,31 @@ describe('citySearchStates', () => {
     });
   });
 
+  it('searches the initial query at once, then debounces typing as usual', () => {
+    scheduler.run(({ cold, hot, expectObservable }) => {
+      const { calls, search } = recordingSearch({
+        Київ: cold('a|', { a: [KYIV] }),
+        Kyiv: cold('a|', { a: [KYIV] }),
+      });
+      const queries = hot('--a-----b', { a: 'Київ', b: 'Kyiv' });
+
+      expectObservable(
+        citySearchStates(queries, hot(''), search, { ...OPTIONS, initialQuery: ' Київ ' }),
+      ).toBe('(lr)-------(mk)', {
+        l: loading('Київ'),
+        r: results('Київ', [KYIV]),
+        m: loading('Kyiv'),
+        k: results('Kyiv', [KYIV]),
+      });
+      scheduler.flush();
+      // Typing the restored text again sends nothing.
+      expect(calls).toEqual([
+        [0, 'Київ'],
+        [11, 'Kyiv'],
+      ]);
+    });
+  });
+
   it('repeats the same query on retry', () => {
     scheduler.run(({ cold, hot, expectObservable }) => {
       let attempt = 0;

@@ -49,21 +49,37 @@ describe('CitySearch', () => {
   let geocoding: FakeGeocodingClient;
   let element: HTMLElement;
 
-  beforeEach(async () => {
-    vi.useFakeTimers();
+  beforeEach(() => {
     geocoding = new FakeGeocodingClient();
     TestBed.configureTestingModule({
       imports: [CitySearch],
       providers: [
-        provideRouter([{ path: 'city/:id', component: CitySearch }]),
+        provideRouter([
+          { path: '', children: [] },
+          { path: 'city/:id', component: CitySearch },
+        ]),
         { provide: GeocodingClient, useValue: geocoding },
         { provide: Connectivity, useValue: fakeConnectivity },
       ],
     });
+  });
+
+  /** Opens the app at `url`, then creates the search with fake timers for the debounce. */
+  async function create(url = '/'): Promise<void> {
+    await TestBed.inject(Router).navigateByUrl(url);
+    vi.useFakeTimers();
     fixture = TestBed.createComponent(CitySearch);
     element = fixture.nativeElement as HTMLElement;
     await render();
-  });
+  }
+
+  /** The `q` parameter of the current URL, once the router has applied it. */
+  async function queryInUrl(): Promise<string | undefined> {
+    vi.useRealTimers();
+    await fixture.whenStable();
+    const router = TestBed.inject(Router);
+    return router.parseUrl(router.url).queryParams['q'];
+  }
 
   afterEach(() => {
     vi.useRealTimers();
@@ -105,7 +121,9 @@ describe('CitySearch', () => {
     await render();
   }
 
-  it('starts with a hint and a search field suited to phone keyboards', () => {
+  it('starts with a hint and a search field suited to phone keyboards', async () => {
+    await create();
+    expect(input().value).toBe('');
     expect(message()).toContain('Введіть назву міста українською або англійською');
     expect(input().type).toBe('search');
     expect(input().getAttribute('enterkeyhint')).toBe('search');
@@ -113,6 +131,7 @@ describe('CitySearch', () => {
   });
 
   it('shows loading, then every match with region and country', async () => {
+    await create();
     await type('Київ');
     expect(geocoding.requests.map((r) => r.query)).toEqual(['Київ']);
     expect(message()).toBe('Шукаємо «Київ»…');
@@ -130,6 +149,7 @@ describe('CitySearch', () => {
   });
 
   it('links each result to its city page', async () => {
+    await create();
     await type('Київ');
     await respond([KYIV, KYIV_ND]);
     expect(items().map((a) => a.getAttribute('href'))).toEqual(['/city/703448', '/city/5059437']);
@@ -142,6 +162,7 @@ describe('CitySearch', () => {
   });
 
   it('says nothing was found for the query', async () => {
+    await create();
     await type('zzzqqq');
     await respond([]);
     expect(message()).toContain('За запитом «zzzqqq» нічого не знайдено');
@@ -150,6 +171,7 @@ describe('CitySearch', () => {
   });
 
   it('explains a lost connection and retries the same query', async () => {
+    await create();
     await type('Київ');
     await fail(0);
     expect(message()).toBe("Немає з'єднання з інтернетом. Перевірте мережу і спробуйте ще.");
@@ -165,6 +187,7 @@ describe('CitySearch', () => {
   });
 
   it('explains that the weather service does not respond', async () => {
+    await create();
     await type('Київ');
     await fail(503);
     expect(message()).toBe('Сервіс погоди не відповідає. Спробуйте ще раз трохи згодом.');
@@ -172,6 +195,7 @@ describe('CitySearch', () => {
   });
 
   it('clears the field and returns to the hint', async () => {
+    await create();
     await type('Київ');
     await respond([KYIV]);
 
@@ -185,5 +209,28 @@ describe('CitySearch', () => {
     expect(items()).toEqual([]);
     expect(message()).toContain('Введіть назву міста');
     expect(element.querySelector('button[aria-label="Очистити пошук"]')).toBeNull();
+  });
+
+  it('keeps the searched text in the URL and drops it when cleared', async () => {
+    await create();
+    await type('  Київ ');
+    expect(await queryInUrl()).toBe('Київ');
+
+    vi.useFakeTimers();
+    await type('');
+    expect(await queryInUrl()).toBeUndefined();
+  });
+
+  it('restores the search from the URL at once, without waiting for the debounce', async () => {
+    await create('/?q=%D0%9A%D0%B8%D1%97%D0%B2');
+    expect(input().value).toBe('Київ');
+    expect(geocoding.requests.map((r) => r.query)).toEqual(['Київ']);
+
+    await respond([KYIV, KYIV_ND]);
+    expect(items()).toHaveLength(2);
+
+    // Typing the same text again does not search twice.
+    await type('Київ');
+    expect(geocoding.requests).toHaveLength(1);
   });
 });
