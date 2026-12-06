@@ -95,10 +95,8 @@ describe('cityDistrict', () => {
     expect(cityDistrict({ ...BASE, featureCode: 'PPLA4' })).toBeUndefined();
   });
 
-  it('is shown for a city stored before its feature code was', () => {
-    expect(cityDistrict({ ...HRUSHIV_DROHOBYCH, featureCode: undefined })).toBe(
-      'Дрогобицький район',
-    );
+  it('is not shown while the feature code is unknown (a city stored before it was)', () => {
+    expect(cityDistrict({ ...HRUSHIV_DROHOBYCH, featureCode: undefined })).toBeUndefined();
   });
 
   it('is missing when Open-Meteo has none or it repeats the name', () => {

@@ -149,6 +149,41 @@ describe('CityPage', () => {
     expectForecast();
   });
 
+  it('gives a favorite stored without a feature code the code of the city it loads', async () => {
+    const favorites = TestBed.inject(Favorites);
+    const lviv = toCity({
+      id: 702550,
+      name: 'Львів',
+      latitude: 49.84,
+      longitude: 24.02,
+      timezone: 'Europe/Kyiv',
+      country: 'Україна',
+      country_code: 'UA',
+      admin1: 'Львівська Область',
+      admin2: 'Lvivskyi Raion',
+    });
+    favorites.add(lviv);
+
+    await open('702550');
+    expectCityLookup(702550).flush({
+      id: 702550,
+      name: 'Львів',
+      latitude: 49.84,
+      longitude: 24.02,
+      timezone: 'Europe/Kyiv',
+      country: 'Україна',
+      country_code: 'UA',
+      admin1: 'Львівська Область',
+      admin2: 'Lvivskyi Raion',
+      feature_code: 'PPLA',
+    });
+    await settle();
+
+    expect(text('.region')).toBe('Львівська область, Україна');
+    expect(favorites.list()).toEqual([{ ...lviv, featureCode: 'PPLA' }]);
+    expectForecast();
+  });
+
   it("uses Tokyo's own date and time, not the device's (already 6 December there)", async () => {
     await open('1850147');
     expectCityLookup(1850147).flush(TOKYO_LOCATION);

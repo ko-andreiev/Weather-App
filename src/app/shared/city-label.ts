@@ -37,14 +37,15 @@ export function cityPlace(city: Pick<City, 'admin1' | 'country'>): string {
  * is the same in search, favorites, the city page and the geolocation card. Not shown for a
  * capital or an administrative centre (`PPLC`, `PPLA*`): Львів is known without its raion.
  *
- * A city stored before the feature code was saved has none and shows its district. Ukrainian
- * raions written in Latin come out in Ukrainian (`ukrainianDistrict`).
+ * Without a feature code the kind of place is unknown, so no district is shown: a city stored
+ * before the code was saved could be Львів. `FavoriteFeatureCodes` and the city page fill the
+ * code in. Ukrainian raions written in Latin come out in Ukrainian (`ukrainianDistrict`).
  */
 export function cityDistrict(
   city: Pick<City, 'name' | 'admin2' | 'countryCode' | 'featureCode'>,
 ): string | undefined {
   const code = city.featureCode;
-  if (!city.admin2 || code === 'PPLC' || code?.startsWith('PPLA')) {
+  if (!city.admin2 || !code || code === 'PPLC' || code.startsWith('PPLA')) {
     return undefined;
   }
   const district = regionName(ukrainianDistrict(city.admin2, city.countryCode));

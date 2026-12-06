@@ -7,6 +7,7 @@ import { MatSnackBar } from '@angular/material/snack-bar';
 import { MatTooltipModule } from '@angular/material/tooltip';
 import { RouterLink } from '@angular/router';
 import { City } from '../../core/city.model';
+import { FavoriteFeatureCodes } from '../../core/favorite-feature-codes';
 import { Favorites } from '../../core/favorites';
 import { CityLabel, cityLabel } from '../../shared/city-label';
 import { cityLink } from '../city/city-link';
@@ -60,6 +61,11 @@ export class FavoriteList {
       };
     });
   });
+
+  constructor() {
+    // Favorites stored before the feature code was saved show no district until it is known.
+    inject(FavoriteFeatureCodes).fill();
+  }
 
   protected remove(row: FavoriteRow, index: number): void {
     this.favorites.remove(row.city.id);

@@ -73,6 +73,22 @@ export class Favorites {
     }
   }
 
+  /**
+   * Gives the favorite with `city.id` the feature code of `city`, a fresh copy from Open-Meteo,
+   * if the stored one has none (stored before the code was saved). Does nothing otherwise.
+   */
+  fillFeatureCode(city: City): void {
+    const code = city.featureCode;
+    if (!code || !this.items().some((item) => item.id === city.id && !item.featureCode)) {
+      return;
+    }
+    this.save(
+      this.items().map((item) =>
+        item.id === city.id && !item.featureCode ? { ...item, featureCode: code } : item,
+      ),
+    );
+  }
+
   toggle(city: City): void {
     if (this.has(city.id)) {
       this.remove(city.id);

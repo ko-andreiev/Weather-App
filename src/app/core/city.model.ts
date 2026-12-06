@@ -22,7 +22,7 @@ export interface City {
   /**
    * GeoNames feature code, e.g. "PPLC" (capital), "PPLA" (region centre), "PPL" (town or
    * village), "MT" (mountain). Ranks search results and decides whether the district is shown.
-   * Stored, but missing in cities stored before it was.
+   * Stored, but missing in cities stored before it was (`FavoriteFeatureCodes` fills it in).
    */
   readonly featureCode?: string;
   /** Used to rank search results; not stored. Missing for many small places. */

@@ -18,7 +18,7 @@ import { MatProgressSpinnerModule } from '@angular/material/progress-spinner';
 import { MatTooltipModule } from '@angular/material/tooltip';
 import { Title } from '@angular/platform-browser';
 import { RouterLink } from '@angular/router';
-import { EMPTY, fromEvent, interval, merge } from 'rxjs';
+import { EMPTY, fromEvent, interval, merge, tap } from 'rxjs';
 import { City } from '../../core/city.model';
 import { Connectivity, LoadErrorKind } from '../../core/connectivity';
 import { Favorites } from '../../core/favorites';
@@ -110,7 +110,11 @@ export class CityPage {
   /** `null` value = unknown id. */
   private readonly city = rxResource({
     params: () => this.id(),
-    stream: ({ params: id }) => this.geocoding.getById(id),
+    stream: ({ params: id }) =>
+      this.geocoding.getById(id).pipe(
+        // A favorite stored before the feature code was saved gets it from this fresh copy.
+        tap((city) => city && this.favorites.fillFeatureCode(city)),
+      ),
   });
 
   /** The found city; `undefined` while loading, on error and for an unknown id. */
