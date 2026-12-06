@@ -154,4 +154,34 @@ describe('FavoriteList', () => {
     await fixture.whenStable();
     expect(rows()).toHaveLength(2);
   });
+
+  describe('favorites that could not be read', () => {
+    beforeEach(() => {
+      const storage = new MemoryStorage();
+      storage.setItem('weather.favorites', '{not json');
+      TestBed.resetTestingModule();
+      TestBed.configureTestingModule({
+        imports: [FavoriteList],
+        providers: [provideRouter([]), { provide: BROWSER_STORAGE, useValue: storage }],
+      });
+      favorites = TestBed.inject(Favorites);
+    });
+
+    it('says so above the empty list until a city is added', async () => {
+      await create();
+      const note = element().querySelector('.unreadable');
+      expect(note?.getAttribute('role')).toBe('status');
+      expect(note?.textContent).toContain('Не вдалося прочитати збережені обрані міста');
+      expect(element().querySelector('.empty')).not.toBeNull();
+
+      favorites.add(TOKYO);
+      await fixture.whenStable();
+      expect(element().querySelector('.unreadable')).toBeNull();
+    });
+  });
+
+  it('shows no such note for readable favorites', async () => {
+    await create(TOKYO);
+    expect(element().querySelector('.unreadable')).toBeNull();
+  });
 });

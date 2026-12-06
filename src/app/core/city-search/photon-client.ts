@@ -7,13 +7,11 @@ import { PlaceHit, PlaceSearchProvider } from './place-search-provider';
 export const PHOTON_API_URL = 'https://photon.komoot.io/api/';
 
 /**
- * Hits to ask for. Photon ranks well-known places high but not always first: «Lemberg» puts
- * three villages named Lemberg and Lemberge before Lviv, the fifth hit.
+ * Hits to ask for. Photon puts places whose own name matches the query before a city that has
+ * it only as another name, however large: «Lemberg» puts four villages and a town before Lviv,
+ * the fifth hit; «Kharkov» puts seven villages before Kharkiv, the eighth (issue #29).
  */
-export const PHOTON_LIMIT = 5;
-
-/** OpenStreetMap `place=*` values worth an extra Open-Meteo lookup. */
-const MAJOR_PLACES = new Set(['city', 'town']);
+export const PHOTON_LIMIT = 10;
 
 /** Photon reply, a GeoJSON feature collection (only the fields we use). */
 export interface PhotonApiResponse {
@@ -59,7 +57,7 @@ export function toPlaceHits(response: PhotonApiResponse): PlaceHit[] {
         name,
         latitude,
         longitude,
-        major: MAJOR_PLACES.has(feature.properties?.osm_value ?? ''),
+        osmPlace: feature.properties?.osm_value,
       });
     }
   }

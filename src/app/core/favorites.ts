@@ -21,17 +21,29 @@ export const FAVORITES_SCHEMA: ListSchema<City> = {
 @Service()
 export class Favorites {
   private readonly store = injectListStore(FAVORITES_SCHEMA);
-  private readonly items = signal<readonly City[]>(unique(this.store.read()));
+  private readonly stored = this.store.readReport();
+  private readonly items = signal<readonly City[]>(unique(this.stored.items));
   private readonly ids = computed(() => new Set(this.items().map((city) => city.id)));
+  private readonly lost = signal(this.stored.unreadable);
 
   /** Oldest first. */
   readonly list = this.items.asReadonly();
+
+  /**
+   * `true` when saved favorites could not be read at start (damaged or written by another
+   * version of the app), so some or all of them are missing. `false` again once the list is
+   * saved, which replaces the damaged data.
+   */
+  readonly unreadable = this.lost.asReadonly();
 
   constructor() {
     this.store
       .changes()
       .pipe(takeUntilDestroyed())
-      .subscribe((items) => this.items.set(unique(items)));
+      .subscribe((items) => {
+        this.items.set(unique(items));
+        this.lost.set(false);
+      });
   }
 
   /** Reactive when read in a template, `computed` or `effect`. */
@@ -71,6 +83,7 @@ export class Favorites {
 
   private save(items: readonly City[]): void {
     this.items.set(items);
+    this.lost.set(false);
     this.store.write(items);
   }
 }

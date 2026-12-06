@@ -8,5 +8,6 @@
 </header>
 
 <main class="content">
-  <router-outlet />
+  <app-offline-banner [suppressed]="pageShowsOffline()" />
+  <router-outlet #outlet="outlet" (activate)="onPageChange(outlet)" />
 </main>

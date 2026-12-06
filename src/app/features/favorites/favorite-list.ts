@@ -45,6 +45,9 @@ export class FavoriteList {
   private readonly host = inject<ElementRef<HTMLElement>>(ElementRef);
   private readonly injector = inject(Injector);
 
+  /** Saved favorites could not be read: say so instead of losing them silently. */
+  protected readonly unreadable = this.favorites.unreadable;
+
   protected readonly rows = computed(() => {
     const cities = this.favorites.list();
     const labels = labelCities(cities);

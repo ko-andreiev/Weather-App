@@ -29,6 +29,16 @@ export interface ListSchema<T> {
   readonly parseItem: (raw: unknown) => T | null;
 }
 
+/** A list read from storage. */
+export interface StoredRead<T> {
+  readonly items: T[];
+  /**
+   * Something was stored but could not be read, wholly or partly: broken JSON, a wrong shape, an
+   * unknown version or items that `parseItem` rejected. Those items are lost.
+   */
+  readonly unreadable: boolean;
+}
+
 /** What is written under the key: `{"version":1,"items":[...]}`. */
 interface StoredList {
   readonly version: number;
@@ -53,6 +63,11 @@ export class VersionedListStore<T> {
   ) {}
 
   read(): T[] {
+    return this.readReport().items;
+  }
+
+  /** Like `read()`, and says whether stored data had to be dropped. */
+  readReport(): StoredRead<T> {
     return this.parse(this.readRaw());
   }
 
@@ -80,7 +95,7 @@ export class VersionedListStore<T> {
     }
     return fromEvent<StorageEvent>(this.window, 'storage').pipe(
       filter((event) => event.key === this.schema.key || event.key === null),
-      map((event) => this.parse(event.key === null ? null : event.newValue)),
+      map((event) => this.parse(event.key === null ? null : event.newValue).items),
     );
   }
 
@@ -92,20 +107,24 @@ export class VersionedListStore<T> {
     }
   }
 
-  private parse(json: string | null): T[] {
+  private parse(json: string | null): StoredRead<T> {
+    const unreadable: StoredRead<T> = { items: [], unreadable: true };
     if (json === null) {
-      return [];
+      return { items: [], unreadable: false };
     }
     let stored: unknown;
     try {
       stored = JSON.parse(json);
     } catch {
-      return [];
+      return unreadable;
     }
     if (!isStoredList(stored) || stored.version !== this.schema.version) {
-      return [];
+      return unreadable;
     }
-    return stored.items.map(this.schema.parseItem).filter((item): item is T => item !== null);
+    const items = stored.items
+      .map(this.schema.parseItem)
+      .filter((item): item is T => item !== null);
+    return { items, unreadable: items.length < stored.items.length };
   }
 }
 

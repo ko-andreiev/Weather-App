@@ -1,4 +1,5 @@
 import { City } from '../city.model';
+import { PhotonApiFeature, PhotonApiResponse } from './photon-client';
 import { PlaceHit } from './place-search-provider';
 
 /** A city as Open-Meteo returns it (`language=uk`), with the fields the ranking uses. */
@@ -23,14 +24,27 @@ export function place(
   };
 }
 
+/** A feature of a raw Photon answer, with the fields the app reads. */
+function photonFeature(
+  name: string,
+  osmValue: string,
+  latitude: number,
+  longitude: number,
+): PhotonApiFeature {
+  return {
+    geometry: { coordinates: [longitude, latitude] },
+    properties: { name, osm_value: osmValue },
+  };
+}
+
 /** A Photon hit (`lang=en`). */
 export function photonHit(
   name: string,
   latitude: number,
   longitude: number,
-  major = true,
+  osmPlace = 'city',
 ): PlaceHit {
-  return { name, latitude, longitude, major };
+  return { name, latitude, longitude, osmPlace };
 }
 
 // Real Open-Meteo answers, first hits, checked on 2026-12-05.
@@ -75,6 +89,27 @@ export const KYIV_RESULTS: City[] = [
   KYIV_VILLAGE,
 ];
 
+/**
+ * Open-Meteo's whole answer to «Kyiv» (issue #30): districts and a quarter (`PPLX`) and airports
+ * among the settlements.
+ */
+export const KYIV_ALL_RESULTS: City[] = [
+  KYIV_CAPITAL,
+  place(13680589, 'Київський район', 'PPLX', 182900, 50.045, 36.289, 'Харківська Область'),
+  KYIV_VILLAGE,
+  place(13561145, 'Київський район', 'PPLX', 139177, 48.046, 37.776, 'Донецька Область'),
+  place(11566495, 'Kyyivka', 'PPL', 325, 46.217, 32.53, 'Херсонська область'),
+  place(13561778, 'Київський район', 'PPLX', 110600, 49.609, 34.529, 'Полтавська область'),
+  place(700711, 'Київське', 'PPL', 76, 51.697, 33.345, 'Сумська Область'),
+  place(8630638, 'Kyyivs’ke', 'PPL', 34, 50.329, 33.909, 'Полтавська область'),
+  place(705710, 'Kiyivs’ke', 'PPL', undefined, 48.134, 35.593, 'Дніпропетровська область'),
+  place(705718, 'Kyyivets’', 'PPL', undefined, 49.432, 24.037, 'Львівська Область'),
+  place(9187126, 'Kyivs’ke', 'PPL', undefined, 47.959, 35.995, 'Запорізька область'),
+  place(13645652, 'Київський квартал', 'PPLX', 1800, 51.52, 30.75, 'Київська область'),
+  place(6300952, 'Міжнародний аеропорт Бориспіль', 'AIRP', undefined, 50.345, 30.895),
+  place(6300960, 'Міжнародний аеропорт «Київ» (Жуляни)', 'AIRP', undefined, 50.402, 30.45),
+];
+
 /** «Kiev»: small places, no capital. */
 export const KIEV_RESULTS: City[] = [
   place(827619, 'Kiev', 'PPL', 1, 59.599, 55.208, 'Пермський край'),
@@ -105,29 +140,29 @@ export const LEMBERG_RESULTS: City[] = [
 
 export const PHOTON_KIEV: PlaceHit[] = [
   photonHit('Kyiv', 50.4500336, 30.5241361),
-  photonHit('Kieve', 53.2747285, 12.5951417, false),
-  photonHit('Kievskoye', 43.705, 44.645, false),
+  photonHit('Kieve', 53.2747285, 12.5951417, 'village'),
+  photonHit('Kievskoye', 43.705, 44.645, 'village'),
   photonHit('Kiel', 54.3227085, 10.135555),
 ];
 
 export const PHOTON_TOKIO: PlaceHit[] = [
-  photonHit('Tokyo', 35.6768601, 139.7638947, false), // place=province
-  photonHit('Tokio', -8.4056507, 147.1551164, false),
+  photonHit('Tokyo', 35.6768601, 139.7638947, 'province'),
+  photonHit('Tokio', -8.4056507, 147.1551164, 'village'),
   photonHit('Toki', 35.352, 137.183),
 ];
 
 export const PHOTON_LEMBERG: PlaceHit[] = [
-  photonHit('Lemberg', 49.0006115, 7.3788996, false),
-  photonHit('Lemberg', 49.1711784, 7.6545316, false),
-  photonHit('Lemberg', 50.7256889, -103.2045147),
-  photonHit('Lemberge', 50.978, 3.771, false),
+  photonHit('Lemberg', 49.0006115, 7.3788996, 'village'),
+  photonHit('Lemberg', 49.1711784, 7.6545316, 'village'),
+  photonHit('Lemberg', 50.7256889, -103.2045147, 'town'),
+  photonHit('Lemberge', 50.978, 3.771, 'village'),
   photonHit('Lviv', 49.842, 24.032),
 ];
 
 export const PHOTON_KYIV: PlaceHit[] = [
   photonHit('Kyiv', 50.4500336, 30.5241361),
-  photonHit('Kyivets', 49.432419, 24.037952, false),
-  photonHit('Kyivske', 47.3337322, 32.6252742, false),
+  photonHit('Kyivets', 49.432419, 24.037952, 'village'),
+  photonHit('Kyivske', 47.3337322, 32.6252742, 'village'),
 ];
 
 export const KAMIANETS = place(
@@ -156,4 +191,59 @@ export const KAMIANETS_RESULTS: City[] = [KAMIANETS, KAMIANETS_PODILSKYI];
 export const PHOTON_KAMIANETS: PlaceHit[] = [
   photonHit('Kamianets-Podilskyi', 48.6781294, 26.5854027),
   photonHit('Kamianets', 48.3606235, 32.6573282),
+];
+
+// «Kharkov» (issue #29), recorded on 2026-12-05.
+
+/**
+ * Photon's answer to «Kharkov» (`limit=10`): seven villages, then Kharkiv, which has
+ * «Kharkov» only as another name, then Haskovo and Harsovo, fuzzy spellings.
+ */
+export const PHOTON_KHARKOV_RESPONSE: PhotonApiResponse = {
+  features: [
+    photonFeature('Kharkov', 'village', 40.5065742, 43.5937557),
+    photonFeature('Kharkove', 'village', 47.338032, 35.816265),
+    photonFeature('Kharkove', 'village', 50.717113, 33.112885),
+    photonFeature('Kharkovskoye', 'village', 43.475769, 46.334373),
+    photonFeature('Kharkovskoye', 'village', 50.2041, 39.0407),
+    photonFeature('Kharkovskiy', 'village', 44.4782571, 41.1462308),
+    photonFeature("Khar'kovka", 'village', 50.422485, 46.815887),
+    photonFeature('Kharkiv', 'city', 49.9923181, 36.2310146),
+    photonFeature('Haskovo', 'city', 41.9345727, 25.5556639),
+    photonFeature('Harsovo', 'village', 41.4621586, 23.3843858),
+  ],
+};
+
+/** Open-Meteo's answer to «Kharkov»: villages and an airfield, no Харків. */
+export const KHARKOV_RESULTS: City[] = [
+  place(585961, 'Kharko', 'PPL', undefined, 40.95, 48.76667, 'Шабранський район'),
+  place(706478, 'Kharkove', 'PPL', undefined, 50.71667, 33.11667, 'Чернігівська'),
+  place(9185236, 'Kharkove', 'PPL', undefined, 47.33801, 35.81889, 'Запорізька область'),
+  place(2022620, 'Khar’kovka', 'PPL', undefined, 50.13505, 129.07768, 'Амурська область'),
+  place(11459462, 'Kharkovskiy', 'AIRF', undefined, 46.99561, 41.49263, 'Ростовська область'),
+];
+
+export const KHARKIV = place(
+  706483,
+  'Харків',
+  'PPLA',
+  1421125,
+  49.98177,
+  36.25475,
+  'Харківська Область',
+);
+
+/** Open-Meteo's answer to «Kharkiv», first hits. */
+export const KHARKIV_RESULTS: City[] = [
+  KHARKIV,
+  place(11524221, 'Харківка', 'PPL', 513, 49.01683, 30.30881, 'Черкаська область'),
+  place(706480, 'Kharkivka', 'PPL', 56, 51.70236, 34.24419, 'Сумська Область'),
+];
+
+export const HASKOVO = place(730435, 'Хасково', 'PPLA', 64564, 41.93415, 25.55557, 'Haskovo');
+
+/** Open-Meteo's answer to «Haskovo». */
+export const HASKOVO_RESULTS: City[] = [
+  HASKOVO,
+  place(7731088, 'Haskovo Malevo Airport', 'AIRP', undefined, 41.8718, 25.6048, 'Haskovo'),
 ];

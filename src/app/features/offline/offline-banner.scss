@@ -1,0 +1,35 @@
+:host {
+  display: block;
+}
+
+p {
+  margin: 0;
+}
+
+.banner {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px 12px;
+  margin-bottom: 16px;
+  padding: 12px 8px 12px 16px;
+  border-radius: var(--mat-sys-corner-medium);
+  background-color: var(--mat-sys-secondary-container);
+  color: var(--mat-sys-on-secondary-container);
+}
+
+.icon {
+  flex: none;
+}
+
+.text {
+  flex: 1 1 12rem;
+}
+
+.title {
+  font: var(--mat-sys-title-small);
+}
+
+.banner button {
+  margin-inline-start: auto;
+}

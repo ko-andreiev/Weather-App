@@ -38,6 +38,7 @@ describe('VersionedListStore', () => {
 
   it('reads an empty list when nothing is stored', () => {
     expect(store.read()).toEqual([]);
+    expect(store.readReport()).toEqual({ items: [], unreadable: false });
   });
 
   it('writes the items with the schema version under one key and reads them back in order', () => {
@@ -63,6 +64,7 @@ describe('VersionedListStore', () => {
   ])('reads %s as an empty list', (_case, value) => {
     storage.setItem('test.notes', value);
     expect(store.read()).toEqual([]);
+    expect(store.readReport()).toEqual({ items: [], unreadable: true });
   });
 
   it('drops items that do not match the schema and keeps the rest', () => {
@@ -71,6 +73,12 @@ describe('VersionedListStore', () => {
       JSON.stringify({ version: 2, items: [A, null, { id: 'x' }, 'text', B] }),
     );
     expect(store.read()).toEqual([A, B]);
+    expect(store.readReport()).toEqual({ items: [A, B], unreadable: true });
+  });
+
+  it('reports readable data as readable', () => {
+    store.write([A, B]);
+    expect(store.readReport()).toEqual({ items: [A, B], unreadable: false });
   });
 
   it('replaces unreadable data on the next write', () => {
