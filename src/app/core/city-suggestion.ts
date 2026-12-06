@@ -1,5 +1,6 @@
 import { Service, computed, inject, signal } from '@angular/core';
 import { Observable, catchError, of, switchMap, timeout } from 'rxjs';
+import { isPopulatedPlace } from './city-search/ranking';
 import { City } from './city.model';
 import { DeviceLocation } from './device-location';
 import { Coordinates } from './forecast.model';
@@ -10,9 +11,14 @@ import { ReverseGeocodingClient } from './reverse-geocoding-client';
 export const SUGGESTION_LOOKUP_TIMEOUT_MS = 15_000;
 
 /**
- * Suggests the city the device is in: device location (rounded to about 1 km) → place names
- * from BigDataCloud → the nearest Open-Meteo city with that name (`PlaceResolver`). Runs once
- * per visit.
+ * Suggests the city the device is in: device location (rounded to about 1 km) → the places that
+ * contain it, from BigDataCloud → the smallest of them that is a settlement in Open-Meteo, found
+ * by its GeoNames id (`PlaceResolver`). Runs once per visit.
+ *
+ * The ids matter in big cities split into districts: in central Lviv BigDataCloud names only the
+ * raion ("Львівський район") and the city district ("Галицький район (Львів)"), and the city
+ * itself is only in its hierarchy. When no id leads to a settlement, the nearest Open-Meteo
+ * settlement named like BigDataCloud's `city` or `locality` is used.
  *
  * Every failure ends in "no suggestion": no Geolocation API, denied permission, timeout, no
  * place name, no Open-Meteo city nearby, BigDataCloud or Open-Meteo down. The suggestion is a
@@ -51,8 +57,16 @@ export class CitySuggestion {
   }
 
   private cityAt(at: Coordinates): Observable<City | null> {
-    return this.reverseGeocoding.placeNames(at).pipe(
-      switchMap((names) => this.places.resolve(names, at)),
+    return this.reverseGeocoding.place(at).pipe(
+      switchMap(({ geonameIds, names }) =>
+        this.places
+          .resolveIds(geonameIds, at, isPopulatedPlace)
+          .pipe(
+            switchMap((city) =>
+              city ? of(city) : this.places.resolve(names, at, isPopulatedPlace),
+            ),
+          ),
+      ),
       timeout(SUGGESTION_LOOKUP_TIMEOUT_MS),
       catchError(() => of(null)),
     );

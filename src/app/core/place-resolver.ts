@@ -48,25 +48,25 @@ export function nearestCity(
 }
 
 /**
- * Searches each name in turn and emits the nearest match to `at` for the first name that has
- * one, or `null` if none does. Later names are not searched once a match is found. Search
- * errors are passed through.
+ * Looks up each key (a name, an id) in turn and emits the nearest match to `at` for the first
+ * key that has one, or `null` if none does. Later keys are not looked up once a match is found.
+ * Lookup errors are passed through.
  */
-export function findCity(
-  names: readonly string[],
+export function findCity<K>(
+  keys: readonly K[],
   at: Coordinates,
-  search: (name: string) => Observable<readonly City[]>,
+  lookup: (key: K) => Observable<readonly City[]>,
 ): Observable<City | null> {
-  return from(names).pipe(
-    concatMap((name) => search(name).pipe(map((cities) => nearestCity(cities, at)))),
+  return from(keys).pipe(
+    concatMap((key) => lookup(key).pipe(map((cities) => nearestCity(cities, at)))),
     first((city): city is City => city !== null, null),
   );
 }
 
 /**
- * Turns a place known by name and coordinates (from another geocoder: BigDataCloud, Photon) into
- * an Open-Meteo city, which the city page and favorites need. The rule: the nearest Open-Meteo
- * city with that name within `MAX_PLACE_DISTANCE_KM`.
+ * Turns a place known by name or GeoNames id and coordinates (from another geocoder:
+ * BigDataCloud, Photon) into an Open-Meteo city, which the city page and favorites need. The rule:
+ * the nearest Open-Meteo city with that name or id within `MAX_PLACE_DISTANCE_KM`.
  */
 @Service()
 export class PlaceResolver {
@@ -86,6 +86,21 @@ export class PlaceResolver {
       this.geocoding
         .search(name, RESOLVE_SEARCH_COUNT)
         .pipe(map((cities) => cities.filter(accept))),
+    );
+  }
+
+  /**
+   * The first Open-Meteo city among `ids` (GeoNames ids, which Open-Meteo uses too) that passes
+   * `accept` and lies within `MAX_PLACE_DISTANCE_KM` of `at`, or `null`. Sends one Open-Meteo
+   * lookup per id tried; an unknown id is skipped. Other errors are passed through.
+   */
+  resolveIds(
+    ids: readonly number[],
+    at: Coordinates,
+    accept: (city: City) => boolean = () => true,
+  ): Observable<City | null> {
+    return findCity(ids, at, (id) =>
+      this.geocoding.getById(id).pipe(map((city) => (city && accept(city) ? [city] : []))),
     );
   }
 }

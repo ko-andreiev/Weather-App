@@ -11,6 +11,7 @@ import {
   findCity,
   nearestCity,
 } from './place-resolver';
+import { IN_LVIV, OPEN_METEO_BY_ID } from './reverse-geocoding.fixtures';
 
 // Real Open-Meteo results for «Київ».
 const KYIV_CAPITAL: City = {
@@ -179,5 +180,34 @@ describe('PlaceResolver', () => {
 
     expect(city).toBe(KYIV_MYKOLAIV);
     expect(calls).toEqual([['Київ', RESOLVE_SEARCH_COUNT]]);
+  });
+
+  it('looks up GeoNames ids in Open-Meteo and takes the first accepted place nearby', async () => {
+    const calls: number[] = [];
+    TestBed.configureTestingModule({
+      providers: [
+        {
+          provide: GeocodingClient,
+          useValue: {
+            getById: (id: number) => {
+              calls.push(id);
+              return of(OPEN_METEO_BY_ID[id] ?? null);
+            },
+          },
+        },
+      ],
+    });
+    const resolver = TestBed.inject(PlaceResolver);
+    const isCity = (city: City) => city.featureCode === 'PPLA';
+
+    // 1: unknown to Open-Meteo; 703236: a district, not accepted.
+    expect(
+      (await firstValueFrom(resolver.resolveIds([1, 703236, 702550, 702549], IN_LVIV, isCity)))
+        ?.name,
+    ).toBe('Львів');
+    expect(calls).toEqual([1, 703236, 702550]);
+    // Odesa is accepted but far from Lviv.
+    expect(await firstValueFrom(resolver.resolveIds([698740], IN_LVIV, isCity))).toBeNull();
+    expect(await firstValueFrom(resolver.resolveIds([], IN_LVIV))).toBeNull();
   });
 });
