@@ -3,7 +3,7 @@ import { MatButtonModule } from '@angular/material/button';
 import { MatCardModule } from '@angular/material/card';
 import { RouterLink } from '@angular/router';
 import { City } from '../../core/city.model';
-import { cityPlace } from '../../shared/city-label';
+import { cityPlaceWithDistrict } from '../../shared/city-label';
 import { cityLink } from '../city/city-link';
 
 /**
@@ -25,6 +25,6 @@ export class CitySuggestionCard {
   /** The user answered «Ні». */
   readonly declined = output<void>();
 
-  protected readonly place = computed(() => cityPlace(this.city()));
+  protected readonly place = computed(() => cityPlaceWithDistrict(this.city()));
   protected readonly link = computed(() => cityLink(this.city().id));
 }

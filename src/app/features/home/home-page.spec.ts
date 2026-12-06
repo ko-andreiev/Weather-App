@@ -95,6 +95,25 @@ describe('HomePage', () => {
     expect(order & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
   });
 
+  it('adds the district for an ordinary settlement', async () => {
+    await find({
+      ...KYIV,
+      id: 708008,
+      name: 'Грушів',
+      admin1: 'Львівська Область',
+      admin2: 'Drohobytskyi Raion',
+      countryCode: 'UA',
+      featureCode: 'PPL',
+    });
+
+    const lines = [...(card()?.querySelectorAll('p') ?? [])].map((p) => p.textContent?.trim());
+    expect(lines).toEqual([
+      'Схоже, ви тут:',
+      'Грушів',
+      'Дрогобицький район, Львівська область, Україна',
+    ]);
+  });
+
   it('«Показати погоду» links to the city page', async () => {
     await find(KYIV);
 

@@ -88,10 +88,10 @@ describe('Favorites', () => {
     expect(favorites.list()).toEqual([TOKYO]);
   });
 
-  it('stores only City fields', () => {
+  it('stores only City fields, the feature code too (it decides whether the district is shown)', () => {
     const favorites = create();
-    favorites.add({ ...TOKYO, population: 9_000_000 } as City);
-    expect(stored()).toEqual({ version: 1, items: [TOKYO] });
+    favorites.add({ ...TOKYO, featureCode: 'PPLC', population: 9_000_000 } as City);
+    expect(stored()).toEqual({ version: 1, items: [{ ...TOKYO, featureCode: 'PPLC' }] });
   });
 
   it('removes a city and keeps the order of the rest', () => {

@@ -42,6 +42,25 @@ const KYIVSKE_A: City = {
   timezone: 'Europe/Kyiv',
 };
 const KYIVSKE_B: City = { ...KYIVSKE_A, id: 12, admin2: 'Миколаївська міська рада' };
+const HRUSHIV: City = {
+  id: 708008,
+  name: 'Грушів',
+  admin1: 'Львівська Область',
+  admin2: 'Drohobytskyi Raion',
+  country: 'Україна',
+  countryCode: 'UA',
+  latitude: 49.39,
+  longitude: 23.6,
+  timezone: 'Europe/Kyiv',
+  featureCode: 'PPL',
+};
+const LVIV: City = {
+  ...HRUSHIV,
+  id: 702550,
+  name: 'Львів',
+  admin2: 'Lvivskyi Raion',
+  featureCode: 'PPLA',
+};
 
 describe('FavoriteList', () => {
   let fixture: ComponentFixture<FavoriteList>;
@@ -99,7 +118,18 @@ describe('FavoriteList', () => {
     expect(element().querySelector('.empty')).toBeNull();
   });
 
-  it('adds the district for same-named cities in the same region', async () => {
+  it('adds the district of an ordinary settlement, in Ukrainian, without a namesake in the list', async () => {
+    await create(HRUSHIV, LVIV);
+    expect(rows()).toEqual([
+      ['Грушів', 'Дрогобицький район', 'Львівська область, Україна'],
+      ['Львів', 'Львівська область, Україна'],
+    ]);
+    expect(removeButtons()[0].getAttribute('aria-label')).toBe(
+      'Прибрати з обраних: Грушів, Дрогобицький район, Львівська область, Україна',
+    );
+  });
+
+  it('shows the district of cities stored before the feature code was', async () => {
     await create(KYIVSKE_A, KYIVSKE_B);
     expect(rows()).toEqual([
       ['Київське', 'Баштанський район', 'Миколаївська область, Україна'],

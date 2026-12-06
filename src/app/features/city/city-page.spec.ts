@@ -128,6 +128,27 @@ describe('CityPage', () => {
     expect(element().querySelectorAll('.day')).toHaveLength(7);
   });
 
+  it('shows the district of an ordinary settlement under the name, in Ukrainian (#25)', async () => {
+    await open('708008');
+    expectCityLookup(708008).flush({
+      id: 708008,
+      name: 'Грушів',
+      latitude: 49.39,
+      longitude: 23.6,
+      timezone: 'Europe/Kyiv',
+      country: 'Україна',
+      country_code: 'UA',
+      admin1: 'Львівська Область',
+      admin2: 'Drohobytskyi Raion',
+      feature_code: 'PPL',
+    });
+    await settle();
+
+    expect(text('.city-name')).toBe('Грушів');
+    expect(text('.region')).toBe('Дрогобицький район, Львівська область, Україна');
+    expectForecast();
+  });
+
   it("uses Tokyo's own date and time, not the device's (already 6 December there)", async () => {
     await open('1850147');
     expectCityLookup(1850147).flush(TOKYO_LOCATION);

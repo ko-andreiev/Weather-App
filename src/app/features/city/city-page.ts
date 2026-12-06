@@ -26,7 +26,7 @@ import { forecastResource } from '../../core/forecast-client';
 import { Forecast } from '../../core/forecast.model';
 import { GeocodingClient } from '../../core/geocoding-client';
 import { SavedForecasts } from '../../core/saved-forecasts';
-import { cityPlace } from '../../shared/city-label';
+import { cityPlaceWithDistrict } from '../../shared/city-label';
 import { ForecastView, toForecastView } from './forecast-view';
 
 /** What the page shows. Exactly one state at a time. */
@@ -221,10 +221,10 @@ export class CityPage {
     return state.kind === 'ready' ? state.city : this.foundCity();
   });
 
-  /** "Одеська область, Україна": tells apart cities with the same name. */
+  /** "Дрогобицький район, Львівська область, Україна": tells apart cities with the same name. */
   protected readonly place = computed(() => {
     const city = this.shownCity();
-    return city ? cityPlace(city) : '';
+    return city ? cityPlaceWithDistrict(city) : '';
   });
 
   /** Whether the shown city is a favorite; drives the star in the header. */
