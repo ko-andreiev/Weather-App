@@ -67,8 +67,8 @@ Run 1 under the same rule: TC-025 (05:45 vs 05:49) and TC-026 (10:45 vs 10:48) b
 
 - TC-038: the app's service worker answers repeated requests without the network, so the 5 s delay did not apply to them. The executor made two runs. Run A had the service worker allowed. Run B had it blocked, so every request got the delay. Both runs show the same icons and texts. The verdict uses both.
 - TC-040: WebKit did not start with the profile at the Cyrillic path. The executor used an ASCII symlink to the same profile folder. This is a limitation of the test environment, not of the app.
-- TC-025, step 7: the app recovers on its own when the network returns. TC change to consider: "7. Retry, if a retry control is shown."
-- TC-018 (from run 1): step 6 is still missing. TC change pending approval.
+- TC-025, step 7: the app recovers on its own when the network returns. The step now reads "Retry, if a retry control is shown" (owner's approval, 2026-12-06).
+- TC-018 (from run 1): step 6 «Київ» was added to match its expected result (owner's approval, 2026-12-06).
 
 ## Extra observations (no issues filed)
 
