@@ -88,10 +88,28 @@ describe('Favorites', () => {
     expect(favorites.list()).toEqual([TOKYO]);
   });
 
-  it('stores only City fields', () => {
+  it('stores only City fields, the feature code too (it decides whether the district is shown)', () => {
     const favorites = create();
-    favorites.add({ ...TOKYO, population: 9_000_000 } as City);
-    expect(stored()).toEqual({ version: 1, items: [TOKYO] });
+    favorites.add({ ...TOKYO, featureCode: 'PPLC', population: 9_000_000 } as City);
+    expect(stored()).toEqual({ version: 1, items: [{ ...TOKYO, featureCode: 'PPLC' }] });
+  });
+
+  it('fills in a missing feature code and keeps the rest of the stored city', () => {
+    const favorites = create();
+    [TOKYO, ODESA_UA].forEach((city) => favorites.add(city));
+    favorites.fillFeatureCode({ ...ODESA_UA, name: 'Odesa', featureCode: 'PPLA' });
+    expect(stored()).toEqual({
+      version: 1,
+      items: [TOKYO, { ...ODESA_UA, featureCode: 'PPLA' }],
+    });
+  });
+
+  it('does not change a stored feature code, nor add a city that is not a favorite', () => {
+    const favorites = create();
+    favorites.add({ ...TOKYO, featureCode: 'PPLC' });
+    favorites.fillFeatureCode({ ...TOKYO, featureCode: 'PPL' });
+    favorites.fillFeatureCode({ ...ODESA_UA, featureCode: 'PPLA' });
+    expect(favorites.list()).toEqual([{ ...TOKYO, featureCode: 'PPLC' }]);
   });
 
   it('removes a city and keeps the order of the rest', () => {

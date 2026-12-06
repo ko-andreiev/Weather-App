@@ -25,6 +25,15 @@ describe('parseStoredCity', () => {
     expect(parseStoredCity({ ...ODESA_UA, admin2: '', extra: 1 })).toEqual(ODESA_UA);
   });
 
+  it('reads the feature code, and a city stored before it was (schema version 1 either way)', () => {
+    expect(parseStoredCity({ ...ODESA_UA, featureCode: 'PPLA' })).toEqual({
+      ...ODESA_UA,
+      featureCode: 'PPLA',
+    });
+    expect(parseStoredCity(ODESA_UA)?.featureCode).toBeUndefined();
+    expect(parseStoredCity({ ...ODESA_UA, featureCode: 7 })?.featureCode).toBeUndefined();
+  });
+
   it.each([
     null,
     'Одеса',

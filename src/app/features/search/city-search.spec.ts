@@ -153,19 +153,28 @@ describe('CitySearch', () => {
     ]);
   });
 
-  it('adds the district on its own line only where name, region and country are the same', async () => {
+  it('adds the district of an ordinary settlement on its own line, in Ukrainian (#25)', async () => {
     await create();
-    const village = { ...KYIV, name: 'Київське', admin1: 'Миколаївська область' };
-    await type('Київське');
+    // Real Open-Meteo results for «Грушів», plus a region centre.
+    const village: City = {
+      ...KYIV,
+      name: 'Грушів',
+      admin1: 'Львівська Область',
+      countryCode: 'UA',
+      featureCode: 'PPL',
+    };
+    await type('Грушів');
     await respond([
-      { ...village, id: 705712, admin2: 'Баштанський район' },
-      { ...village, id: 705711, admin2: 'Миколаївська міська рада' },
-      { ...village, id: 700711, admin1: 'Сумська Область', admin2: 'Шосткинський район' },
+      { ...village, id: 708008, admin2: 'Drohobytskyi Raion' },
+      { ...village, id: 708006, name: 'Hrushiv', admin2: 'Yavorivskyi Raion' },
+      { ...village, id: 708007, admin1: 'Київська область', admin2: 'Обухівський район' },
+      { ...village, id: 702550, name: 'Львів', admin2: 'Lvivskyi Raion', featureCode: 'PPLA' },
     ]);
     expect(items().map(rowText)).toEqual([
-      ['Київське', 'Баштанський район', 'Миколаївська область, Україна'],
-      ['Київське', 'Миколаївська міська рада', 'Миколаївська область, Україна'],
-      ['Київське', 'Сумська область, Україна'],
+      ['Грушів', 'Дрогобицький район', 'Львівська область, Україна'],
+      ['Hrushiv', 'Яворівський район', 'Львівська область, Україна'],
+      ['Грушів', 'Обухівський район', 'Київська область, Україна'],
+      ['Львів', 'Львівська область, Україна'],
     ]);
   });
 

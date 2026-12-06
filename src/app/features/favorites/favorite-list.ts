@@ -7,8 +7,9 @@ import { MatSnackBar } from '@angular/material/snack-bar';
 import { MatTooltipModule } from '@angular/material/tooltip';
 import { RouterLink } from '@angular/router';
 import { City } from '../../core/city.model';
+import { FavoriteFeatureCodes } from '../../core/favorite-feature-codes';
 import { Favorites } from '../../core/favorites';
-import { CityLabel, labelCities } from '../../shared/city-label';
+import { CityLabel, cityLabel } from '../../shared/city-label';
 import { cityLink } from '../city/city-link';
 
 /** How long the "Повернути" (undo) offer stays after removing a city. */
@@ -49,10 +50,8 @@ export class FavoriteList {
   protected readonly unreadable = this.favorites.unreadable;
 
   protected readonly rows = computed(() => {
-    const cities = this.favorites.list();
-    const labels = labelCities(cities);
-    return cities.map((city, i): FavoriteRow => {
-      const label = labels[i];
+    return this.favorites.list().map((city): FavoriteRow => {
+      const label = cityLabel(city);
       const full = [label.name, label.district, label.place].filter(Boolean).join(', ');
       return {
         ...label,
@@ -62,6 +61,11 @@ export class FavoriteList {
       };
     });
   });
+
+  constructor() {
+    // Favorites stored before the feature code was saved show no district until it is known.
+    inject(FavoriteFeatureCodes).fill();
+  }
 
   protected remove(row: FavoriteRow, index: number): void {
     this.favorites.remove(row.city.id);

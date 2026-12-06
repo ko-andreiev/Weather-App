@@ -1,6 +1,9 @@
+import { provideHttpClient } from '@angular/common/http';
+import { HttpTestingController, provideHttpClientTesting } from '@angular/common/http/testing';
 import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { provideRouter } from '@angular/router';
-import { City } from '../../core/city.model';
+import { City, GeocodingApiLocation } from '../../core/city.model';
+import { GEOCODING_API_URL } from '../../core/geocoding-client';
 import { Favorites } from '../../core/favorites';
 import { MemoryStorage } from '../../core/testing/memory-storage';
 import { BROWSER_STORAGE } from '../../core/versioned-list-store';
@@ -40,8 +43,28 @@ const KYIVSKE_A: City = {
   latitude: 47,
   longitude: 32,
   timezone: 'Europe/Kyiv',
+  featureCode: 'PPL',
 };
 const KYIVSKE_B: City = { ...KYIVSKE_A, id: 12, admin2: 'Миколаївська міська рада' };
+const HRUSHIV: City = {
+  id: 708008,
+  name: 'Грушів',
+  admin1: 'Львівська Область',
+  admin2: 'Drohobytskyi Raion',
+  country: 'Україна',
+  countryCode: 'UA',
+  latitude: 49.39,
+  longitude: 23.6,
+  timezone: 'Europe/Kyiv',
+  featureCode: 'PPL',
+};
+const LVIV: City = {
+  ...HRUSHIV,
+  id: 702550,
+  name: 'Львів',
+  admin2: 'Lvivskyi Raion',
+  featureCode: 'PPLA',
+};
 
 describe('FavoriteList', () => {
   let fixture: ComponentFixture<FavoriteList>;
@@ -50,7 +73,12 @@ describe('FavoriteList', () => {
   beforeEach(() => {
     TestBed.configureTestingModule({
       imports: [FavoriteList],
-      providers: [provideRouter([]), { provide: BROWSER_STORAGE, useValue: new MemoryStorage() }],
+      providers: [
+        provideRouter([]),
+        provideHttpClient(),
+        provideHttpClientTesting(),
+        { provide: BROWSER_STORAGE, useValue: new MemoryStorage() },
+      ],
     });
     favorites = TestBed.inject(Favorites);
   });
@@ -99,7 +127,92 @@ describe('FavoriteList', () => {
     expect(element().querySelector('.empty')).toBeNull();
   });
 
-  it('adds the district for same-named cities in the same region', async () => {
+  it('adds the district of an ordinary settlement, in Ukrainian, without a namesake in the list', async () => {
+    await create(HRUSHIV, LVIV);
+    expect(rows()).toEqual([
+      ['Грушів', 'Дрогобицький район', 'Львівська область, Україна'],
+      ['Львів', 'Львівська область, Україна'],
+    ]);
+    expect(removeButtons()[0].getAttribute('aria-label')).toBe(
+      'Прибрати з обраних: Грушів, Дрогобицький район, Львівська область, Україна',
+    );
+  });
+
+  describe('favorites stored before the feature code was saved', () => {
+    const legacy = (city: City): City => ({ ...city, featureCode: undefined });
+
+    /** Open-Meteo's `/v1/get` answer for `city`, with `featureCode`. */
+    function location(city: City, featureCode: string): GeocodingApiLocation {
+      return {
+        id: city.id,
+        name: city.name,
+        latitude: city.latitude,
+        longitude: city.longitude,
+        timezone: city.timezone,
+        country: city.country,
+        country_code: city.countryCode,
+        admin1: city.admin1,
+        admin2: city.admin2,
+        feature_code: featureCode,
+      };
+    }
+
+    function expectLookup(city: City) {
+      return TestBed.inject(HttpTestingController).expectOne(
+        (r) => r.url === `${GEOCODING_API_URL}/get` && r.params.get('id') === String(city.id),
+      );
+    }
+
+    async function flushed(): Promise<void> {
+      await fixture.whenStable();
+    }
+
+    it('never shows a district for Львів, before or after its code arrives', async () => {
+      await create(legacy(LVIV));
+      expect(rows()).toEqual([['Львів', 'Львівська область, Україна']]);
+
+      expectLookup(LVIV).flush(location(LVIV, 'PPLA'));
+      await flushed();
+      expect(rows()).toEqual([['Львів', 'Львівська область, Україна']]);
+      expect(favorites.list()).toEqual([LVIV]);
+    });
+
+    it('shows the district of Грушів once its code arrives, and stores the code', async () => {
+      await create(legacy(HRUSHIV));
+      expect(rows()).toEqual([['Грушів', 'Львівська область, Україна']]);
+
+      expectLookup(HRUSHIV).flush(location(HRUSHIV, 'PPL'));
+      await flushed();
+      expect(rows()).toEqual([['Грушів', 'Дрогобицький район', 'Львівська область, Україна']]);
+      const stored = JSON.parse(
+        TestBed.inject(BROWSER_STORAGE)?.getItem('weather.favorites') ?? '',
+      );
+      expect(stored).toEqual({ version: 1, items: [HRUSHIV] });
+    });
+
+    it('keeps the favorite without a district and says nothing when the lookup fails', async () => {
+      await create(legacy(HRUSHIV), legacy(LVIV));
+
+      expectLookup(HRUSHIV).error(new ProgressEvent('error'));
+      await flushed();
+      expectLookup(LVIV).flush('Not found', { status: 400, statusText: 'Bad Request' });
+      await flushed();
+      expect(rows()).toEqual([
+        ['Грушів', 'Львівська область, Україна'],
+        ['Львів', 'Львівська область, Україна'],
+      ]);
+      expect(favorites.list()).toEqual([legacy(HRUSHIV), legacy(LVIV)]);
+      expect(element().querySelector('.unreadable')).toBeNull();
+      expect(document.querySelector('mat-snack-bar-container')).toBeNull();
+    });
+
+    it('asks nothing about favorites that have their code', async () => {
+      await create(HRUSHIV, LVIV);
+      TestBed.inject(HttpTestingController).expectNone((r) => r.url === `${GEOCODING_API_URL}/get`);
+    });
+  });
+
+  it('shows the district of ordinary settlements, whatever it is', async () => {
     await create(KYIVSKE_A, KYIVSKE_B);
     expect(rows()).toEqual([
       ['Київське', 'Баштанський район', 'Миколаївська область, Україна'],
@@ -162,7 +275,12 @@ describe('FavoriteList', () => {
       TestBed.resetTestingModule();
       TestBed.configureTestingModule({
         imports: [FavoriteList],
-        providers: [provideRouter([]), { provide: BROWSER_STORAGE, useValue: storage }],
+        providers: [
+          provideRouter([]),
+          provideHttpClient(),
+          provideHttpClientTesting(),
+          { provide: BROWSER_STORAGE, useValue: storage },
+        ],
       });
       favorites = TestBed.inject(Favorites);
     });

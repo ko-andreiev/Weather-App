@@ -8,7 +8,7 @@ export interface City {
   readonly admin1?: string;
   /**
    * Second-level region (raion, county), e.g. "Баштанський район". Missing for many places and
-   * sometimes not translated. Only shown to tell apart places with the same name and region.
+   * often in Latin ("Drohobytskyi Raion"). Shown for ordinary settlements (`cityDistrict`).
    */
   readonly admin2?: string;
   /** Country name, e.g. "Україна". Missing for some places. */
@@ -21,7 +21,8 @@ export interface City {
   readonly timezone: string;
   /**
    * GeoNames feature code, e.g. "PPLC" (capital), "PPLA" (region centre), "PPL" (town or
-   * village), "MT" (mountain). Used to rank search results; not stored.
+   * village), "MT" (mountain). Ranks search results and decides whether the district is shown.
+   * Stored, but missing in cities stored before it was (`FavoriteFeatureCodes` fills it in).
    */
   readonly featureCode?: string;
   /** Used to rank search results; not stored. Missing for many small places. */
@@ -60,6 +61,7 @@ export function storedCity(city: City): City {
     latitude: city.latitude,
     longitude: city.longitude,
     timezone: city.timezone,
+    featureCode: city.featureCode,
   };
 }
 
@@ -95,6 +97,7 @@ export function parseStoredCity(raw: unknown): City | null {
     latitude,
     longitude,
     timezone,
+    featureCode: optionalText(item['featureCode']),
   };
 }
 

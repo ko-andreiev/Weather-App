@@ -11,7 +11,7 @@ import { Subject, tap } from 'rxjs';
 import { City } from '../../core/city.model';
 import { CityFinder } from '../../core/city-search/city-finder';
 import { Connectivity } from '../../core/connectivity';
-import { labelCities } from '../../shared/city-label';
+import { cityLabel } from '../../shared/city-label';
 import { cityLink } from '../city/city-link';
 import { IDLE, MIN_QUERY_LENGTH, SearchState, citySearchStates } from './city-search-state';
 
@@ -26,8 +26,8 @@ interface CityOption {
   readonly id: number;
   readonly name: string;
   /**
-   * District, e.g. "Баштанський район". Only set when another result has the same name, region
-   * and country. Shown on its own line so it is never cut off on a phone.
+   * District, e.g. "Дрогобицький район", for an ordinary settlement (see `cityDistrict`). Shown
+   * on its own line so it is never cut off on a phone.
    */
   readonly district?: string;
   /** "Кіровоградська область, Україна": tells same-named cities apart. */
@@ -127,14 +127,16 @@ export class CitySearch {
 }
 
 function toOptions(cities: readonly City[]): CityOption[] {
-  const labels = labelCities(cities);
-  return cities.map((city, i) => ({
-    id: city.id,
-    name: labels[i].name,
-    district: labels[i].district,
-    details: labels[i].place,
-    link: cityLink(city.id),
-  }));
+  return cities.map((city) => {
+    const label = cityLabel(city);
+    return {
+      id: city.id,
+      name: label.name,
+      district: label.district,
+      details: label.place,
+      link: cityLink(city.id),
+    };
+  });
 }
 
 function describe(state: SearchState): string {
