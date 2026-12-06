@@ -1,0 +1,65 @@
+[
+ {
+  "n": 1,
+  "action": "Opened http://localhost:8090",
+  "time": "Sun Dec 06 2026 10:17:25 GMT+0200 (за східноєвропейським стандартним часом)",
+  "text": "Погода\nПошук міста\nНазва міста\n\nВведіть назву міста українською або англійською (щонайменше 2 літери).\n\nОбрані міста\n\nПоки що немає обраних міст\n\nЗнайдіть місто через пошук, відкрийте його і натисніть зірочку «Додати в обрані» біля назви. Місто з'явиться тут.",
+  "w": [
+   1280,
+   1280
+  ],
+  "inputVal": "",
+  "log": [
+   "console.warning: Service Worker registration blocked by Playwright"
+  ]
+ },
+ {
+  "n": 2,
+  "action": "Typed «Kiev» into search field and pressed Enter, waited 3 s",
+  "time": "Sun Dec 06 2026 10:17:28 GMT+0200 (за східноєвропейським стандартним часом)",
+  "text": "Погода\nПошук міста\nНазва міста\n\nЗнайдено: 10. Оберіть своє місто.\n\nКиїв\nМісто Київ, Україна\nKiev\nПермський край, Росія\nKieve\nМекленбург-Передня Померанія, Німеччина\nKievskiy\nМосковська область, Росія\nKiyevskoye\nКраснодарський край, Росія\nDe Kieviet\nПівденна Голландія, Нідерланди\nKievitsdel\nГелдерланд, Нідерланди\nKiyevka\nПриморський край, Росія\nKievit\nФламандський регіон, Бельгія\nKievinė\nМаріямпольський повіт, Литва\nОбрані міста\n\nПоки що немає обраних міст\n\nЗнайдіть місто через пошук, відкрийте його і натисніть зірочку «Додати в обрані» біля назви. Місто з'явиться тут.",
+  "w": [
+   1280,
+   1280
+  ],
+  "inputVal": "Kiev",
+  "log": [
+   "200 photon.komoot.io/api/",
+   "200 geocoding-api.open-meteo.com/v1/search",
+   "200 geocoding-api.open-meteo.com/v1/search"
+  ]
+ },
+ {
+  "n": 3,
+  "action": "Typed «Kharkov» into search field and pressed Enter, waited 3 s",
+  "time": "Sun Dec 06 2026 10:17:31 GMT+0200 (за східноєвропейським стандартним часом)",
+  "text": "Погода\nПошук міста\nНазва міста\n\nЗнайдено: 5. Оберіть своє місто.\n\nХарків\nХарківська область, Україна\nKharkove\nЧернігівська, Україна\nKharkove\nЗапорізька область, Україна\nKharko\nШабранський район, Азербайджан\nKhar’kovka\nАмурська область, Росія\nОбрані міста\n\nПоки що немає обраних міст\n\nЗнайдіть місто через пошук, відкрийте його і натисніть зірочку «Додати в обрані» біля назви. Місто з'явиться тут.",
+  "w": [
+   1280,
+   1280
+  ],
+  "inputVal": "Kharkov",
+  "log": [
+   "200 geocoding-api.open-meteo.com/v1/search",
+   "200 photon.komoot.io/api/",
+   "200 geocoding-api.open-meteo.com/v1/search"
+  ]
+ },
+ {
+  "n": 4,
+  "action": "Typed «Tokio» into search field and pressed Enter, waited 3 s",
+  "time": "Sun Dec 06 2026 10:17:34 GMT+0200 (за східноєвропейським стандартним часом)",
+  "text": "Погода\nПошук міста\nНазва міста\n\nЗнайдено: 10. Оберіть своє місто.\n\nТокіо\nТокіо, Японія\nTokio\nПівнічна Дакота, США\nTokio\nЛімпопо, Південно-Африканська Республіка\nTokio\nEstado Bolívar, Венесуела\nTokio\nПандо, Болівія\nTokio\nEstado de Nuevo León, Мексика\nTokio\nАрканзас, США\nTokio\nМіссісіпі, США\nTokio\nМакленнан\nТехас, США\nTokio\nТеррі\nТехас, США\nОбрані міста\n\nПоки що немає обраних міст\n\nЗнайдіть місто через пошук, відкрийте його і натисніть зірочку «Додати в обрані» біля назви. Місто з'явиться тут.",
+  "w": [
+   1280,
+   1280
+  ],
+  "inputVal": "Tokio",
+  "log": [
+   "200 geocoding-api.open-meteo.com/v1/search",
+   "200 photon.komoot.io/api/",
+   "200 geocoding-api.open-meteo.com/v1/search",
+   "200 geocoding-api.open-meteo.com/v1/search"
+  ]
+ }
+]

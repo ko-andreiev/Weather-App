@@ -1,0 +1,398 @@
+## Setup (after adding Львів to favorites)
+- URL: http://localhost:8090/city/702550
+- Device time: Sat Dec 05 2026 22:50:08 GMT+0200 (за східноєвропейським стандартним часом)
+- scrollWidth/clientWidth: 1280/1280
+- Console: []
+- Non-2xx/failed: []
+- Dialogs: []
+- Requests so far: ["localhost:8090/","localhost:8090/main-C7ZDLA6Y.js","localhost:8090/styles-UGCE4BQW.css","localhost:8090/media/roboto-latin-wght-normal-3ZSHNGCF.woff2","localhost:8090/chunk-BhYOB04R.js","localhost:8090/media/roboto-cyrillic-wght-normal-PQJO5WEV.woff2","localhost:8090/chunk-B4qnXd8J.js","geocoding-api.open-meteo.com/v1/search","photon.komoot.io/api/","localhost:8090/chunk-BCtLOgFE.js","geocoding-api.open-meteo.com/v1/get","api.open-meteo.com/v1/forecast"]
+- Texts:
+Погода
+До пошуку
+Львів
+
+Львівська область, Україна
+
+Зараз
+
+0°
+
+Хмарно
+
+Відчувається як -4°
+
+Вітер
+2 м/с
+Вологість
+82%
+Станом на
+22:45
+місцевого часу
+Прогноз на 7 днів
+Сьогодні
+5 грудня
+Невеликий сніг
+Опади:
+1,9 мм
+ймовірність
+100%
+Максимум
+1°
+мінімум
+-1°
+Завтра
+6 грудня
+Слабка мряка
+Опади:
+0,1 мм
+ймовірність
+0%
+Максимум
+0°
+мінімум
+-2°
+Понеділок
+7 грудня
+Невеликий сніг
+Опади:
+1 мм
+ймовірність
+6%
+Максимум
+0°
+мінімум
+-2°
+Вівторок
+8 грудня
+Невеликий снігопад
+Опади:
+4,1 мм
+ймовірність
+100%
+Максимум
+0°
+мінімум
+-1°
+Середа
+9 грудня
+Невеликий сніг
+Опади:
+0,3 мм
+ймовірність
+61%
+Максимум
+-1°
+мінімум
+-2°
+Четвер
+10 грудня
+Невеликий сніг
+Опади:
+2,4 мм
+ймовірність
+69%
+Максимум
+2°
+мінімум
+-3°
+Пʼятниця
+11 грудня
+Сильний сніг
+Опади:
+16,5 мм
+ймовірність
+53%
+Максимум
+0°
+мінімум
+-3°
+Додано в обрані
+Прибрати з обраних
+- Screenshot: runs/2026-12-05/evidence/TC-033/step-0.png
+
+## Step 1 (home page opened, ~1 s)
+- URL: http://localhost:8090/
+- Device time: Sat Dec 05 2026 22:50:09 GMT+0200 (за східноєвропейським стандартним часом)
+- scrollWidth/clientWidth: 1280/1280
+- Console: []
+- Non-2xx/failed: []
+- Dialogs: []
+- Requests so far: ["localhost:8090/","localhost:8090/main-C7ZDLA6Y.js","localhost:8090/styles-UGCE4BQW.css","localhost:8090/media/roboto-latin-wght-normal-3ZSHNGCF.woff2","localhost:8090/chunk-BhYOB04R.js","localhost:8090/media/roboto-cyrillic-wght-normal-PQJO5WEV.woff2","localhost:8090/chunk-B4qnXd8J.js"]
+- Texts:
+Погода
+Пошук міста
+Назва міста
+
+Введіть назву міста українською або англійською (щонайменше 2 літери).
+
+Обрані міста
+Львів
+Львівська область, Україна
+- Screenshot: runs/2026-12-05/evidence/TC-033/step-1.png
+
+## Step 2 (after 10 s wait)
+- URL: http://localhost:8090/
+- Device time: Sat Dec 05 2026 22:50:19 GMT+0200 (за східноєвропейським стандартним часом)
+- scrollWidth/clientWidth: 1280/1280
+- Console: []
+- Non-2xx/failed: []
+- Dialogs: []
+- Requests so far: ["localhost:8090/","localhost:8090/main-C7ZDLA6Y.js","localhost:8090/styles-UGCE4BQW.css","localhost:8090/media/roboto-latin-wght-normal-3ZSHNGCF.woff2","localhost:8090/chunk-BhYOB04R.js","localhost:8090/media/roboto-cyrillic-wght-normal-PQJO5WEV.woff2","localhost:8090/chunk-B4qnXd8J.js"]
+- Texts:
+Погода
+Пошук міста
+Назва міста
+
+Введіть назву міста українською або англійською (щонайменше 2 літери).
+
+Обрані міста
+Львів
+Львівська область, Україна
+- Screenshot: runs/2026-12-05/evidence/TC-033/step-2.png
+
+Favorite link candidates: 1
+## Step 3 (opened Львів from favorites)
+- URL: http://localhost:8090/city/702550
+- Device time: Sat Dec 05 2026 22:50:22 GMT+0200 (за східноєвропейським стандартним часом)
+- scrollWidth/clientWidth: 1280/1280
+- Console: []
+- Non-2xx/failed: []
+- Dialogs: []
+- Requests so far: ["localhost:8090/","localhost:8090/main-C7ZDLA6Y.js","localhost:8090/styles-UGCE4BQW.css","localhost:8090/media/roboto-latin-wght-normal-3ZSHNGCF.woff2","localhost:8090/chunk-BhYOB04R.js","localhost:8090/media/roboto-cyrillic-wght-normal-PQJO5WEV.woff2","localhost:8090/chunk-B4qnXd8J.js","localhost:8090/chunk-BCtLOgFE.js","geocoding-api.open-meteo.com/v1/get","api.open-meteo.com/v1/forecast"]
+- Texts:
+Погода
+До пошуку
+Львів
+
+Львівська область, Україна
+
+Зараз
+
+0°
+
+Хмарно
+
+Відчувається як -4°
+
+Вітер
+2 м/с
+Вологість
+82%
+Станом на
+22:45
+місцевого часу
+Прогноз на 7 днів
+Сьогодні
+5 грудня
+Невеликий сніг
+Опади:
+1,9 мм
+ймовірність
+100%
+Максимум
+1°
+мінімум
+-1°
+Завтра
+6 грудня
+Слабка мряка
+Опади:
+0,1 мм
+ймовірність
+0%
+Максимум
+0°
+мінімум
+-2°
+Понеділок
+7 грудня
+Невеликий сніг
+Опади:
+1 мм
+ймовірність
+6%
+Максимум
+0°
+мінімум
+-2°
+Вівторок
+8 грудня
+Невеликий снігопад
+Опади:
+4,1 мм
+ймовірність
+100%
+Максимум
+0°
+мінімум
+-1°
+Середа
+9 грудня
+Невеликий сніг
+Опади:
+0,3 мм
+ймовірність
+61%
+Максимум
+-1°
+мінімум
+-2°
+Четвер
+10 грудня
+Невеликий сніг
+Опади:
+2,4 мм
+ймовірність
+69%
+Максимум
+2°
+мінімум
+-3°
+Пʼятниця
+11 грудня
+Сильний сніг
+Опади:
+16,5 мм
+ймовірність
+53%
+Максимум
+0°
+мінімум
+-3°
+- Screenshot: runs/2026-12-05/evidence/TC-033/step-3.png
+
+## Step 4a (search Харків)
+- URL: http://localhost:8090/?q=%D0%A5%D0%B0%D1%80%D0%BA%D1%96%D0%B2
+- Device time: Sat Dec 05 2026 22:50:26 GMT+0200 (за східноєвропейським стандартним часом)
+- scrollWidth/clientWidth: 1280/1280
+- Console: []
+- Non-2xx/failed: []
+- Dialogs: []
+- Requests so far: ["localhost:8090/","localhost:8090/main-C7ZDLA6Y.js","localhost:8090/styles-UGCE4BQW.css","localhost:8090/media/roboto-latin-wght-normal-3ZSHNGCF.woff2","localhost:8090/chunk-BhYOB04R.js","localhost:8090/media/roboto-cyrillic-wght-normal-PQJO5WEV.woff2","localhost:8090/chunk-B4qnXd8J.js","localhost:8090/chunk-BCtLOgFE.js","geocoding-api.open-meteo.com/v1/get","api.open-meteo.com/v1/forecast","geocoding-api.open-meteo.com/v1/search","photon.komoot.io/api/"]
+- Texts:
+Погода
+Пошук міста
+Назва міста
+
+Знайдено: 3. Оберіть своє місто.
+
+Харків
+Харківська область, Україна
+Харківський масив
+Місто Київ, Україна
+Харківка
+Черкаська область, Україна
+Обрані міста
+Львів
+Львівська область, Україна
+- Screenshot: runs/2026-12-05/evidence/TC-033/step-4a.png
+
+## Step 4 (Харків weather)
+- URL: http://localhost:8090/city/706483
+- Device time: Sat Dec 05 2026 22:50:29 GMT+0200 (за східноєвропейським стандартним часом)
+- scrollWidth/clientWidth: 1280/1280
+- Console: []
+- Non-2xx/failed: []
+- Dialogs: []
+- Requests so far: ["localhost:8090/","localhost:8090/main-C7ZDLA6Y.js","localhost:8090/styles-UGCE4BQW.css","localhost:8090/media/roboto-latin-wght-normal-3ZSHNGCF.woff2","localhost:8090/chunk-BhYOB04R.js","localhost:8090/media/roboto-cyrillic-wght-normal-PQJO5WEV.woff2","localhost:8090/chunk-B4qnXd8J.js","localhost:8090/chunk-BCtLOgFE.js","geocoding-api.open-meteo.com/v1/get","api.open-meteo.com/v1/forecast","geocoding-api.open-meteo.com/v1/search","photon.komoot.io/api/"]
+- Texts:
+Погода
+До пошуку
+Харків
+
+Харківська область, Україна
+
+Зараз
+
+-10°
+
+Переважно ясно
+
+Відчувається як -15°
+
+Вітер
+1,7 м/с
+Вологість
+79%
+Станом на
+22:45
+місцевого часу
+Прогноз на 7 днів
+Сьогодні
+5 грудня
+Невеликий сніг
+Опади:
+0,1 мм
+ймовірність
+43%
+Максимум
+-4°
+мінімум
+-11°
+Завтра
+6 грудня
+Ясно
+Опади:
+0 мм
+ймовірність
+0%
+Максимум
+-8°
+мінімум
+-12°
+Понеділок
+7 грудня
+Невеликий сніг
+Опади:
+0,2 мм
+ймовірність
+25%
+Максимум
+-6°
+мінімум
+-13°
+Вівторок
+8 грудня
+Снігова крупа
+Опади:
+1,5 мм
+ймовірність
+41%
+Максимум
+-2°
+мінімум
+-6°
+Середа
+9 грудня
+Невеликий сніг
+Опади:
+3,3 мм
+ймовірність
+89%
+Максимум
+-1°
+мінімум
+-4°
+Четвер
+10 грудня
+Невеликий снігопад
+Опади:
+0,6 мм
+ймовірність
+18%
+Максимум
+-2°
+мінімум
+-5°
+Пʼятниця
+11 грудня
+Невеликий снігопад
+Опади:
+0 мм
+ймовірність
+27%
+Максимум
+-2°
+мінімум
+-5°
+- Screenshot: runs/2026-12-05/evidence/TC-033/step-4.png

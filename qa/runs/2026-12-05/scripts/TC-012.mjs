@@ -1,0 +1,34 @@
+import { chromium } from '@playwright/test';
+import fs from 'fs';
+const D='runs/2026-12-05/evidence/TC-012/';
+const b = await chromium.launch();
+const c = await b.newContext({viewport:{width:1280,height:800},timezoneId:'Pacific/Kiritimati',locale:'uk-UA'});
+const p = await c.newPage();
+const log=[];
+p.on('console',m=>{if(['error','warning'].includes(m.type()))log.push('console.'+m.type()+': '+m.text())});
+p.on('pageerror',e=>log.push('pageerror: '+e.message));
+p.on('dialog',d=>{log.push('dialog: '+d.message());d.dismiss()});
+p.on('response',r=>{const u=new URL(r.url());if(r.status()>=300||!u.host.startsWith('localhost'))log.push(r.status()+' '+u.host+u.pathname)});
+p.on('requestfailed',r=>log.push('FAILED '+r.url()));
+async function snap(n){
+  await p.screenshot({path:D+`step-${n}.png`,fullPage:true});
+  console.log(`## SNAP ${n}`);
+  console.log('Device time:',await p.evaluate(()=>new Date().toString()));
+  console.log('scroll/client:',await p.evaluate(()=>document.documentElement.scrollWidth+'/'+document.documentElement.clientWidth));
+  console.log('URL:',p.url());
+  console.log('TEXT:\n'+await p.evaluate(()=>document.body.innerText));
+  console.log('LOG:',JSON.stringify(log));
+}
+await p.goto('http://localhost:8090');
+await p.waitForTimeout(1500);
+await snap(1);
+await p.locator('input').first().fill('Honolulu');
+await p.getByText('Гаваї, США').first().waitFor({timeout:15000});
+await p.waitForTimeout(500);
+await p.screenshot({path:D+'step-2-results.png',fullPage:true});
+await p.locator('a',{hasText:'Гаваї, США'}).first().click();
+await p.waitForTimeout(4000);
+await snap(2);
+await p.waitForTimeout(1500);
+await snap(3);
+await b.close();

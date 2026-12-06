@@ -1,0 +1,265 @@
+## Step 1
+Device time: Sat Dec 05 2026 22:49:40 GMT+0200 (за східноєвропейським стандартним часом)
+scrollWidth/clientWidth: 1280,1280
+Texts:
+Погода
+Пошук міста
+Назва міста
+
+Введіть назву міста українською або англійською (щонайменше 2 літери).
+
+Обрані міста
+
+Поки що немає обраних міст
+
+Знайдіть місто через пошук, відкрийте його і натисніть зірочку «Додати в обрані» біля назви. Місто з'явиться тут.
+Console: []
+Bad net: []
+Dialogs: []
+Requests: 200 localhost:8090/ | 200 localhost:8090/styles-UGCE4BQW.css | 200 localhost:8090/media/roboto-latin-wght-normal-3ZSHNGCF.woff2 | 200 localhost:8090/main-C7ZDLA6Y.js | 200 localhost:8090/media/roboto-cyrillic-wght-normal-PQJO5WEV.woff2 | 200 localhost:8090/chunk-BhYOB04R.js | 200 localhost:8090/chunk-B4qnXd8J.js
+
+## Step 2
+Device time: Sat Dec 05 2026 22:49:45 GMT+0200 (за східноєвропейським стандартним часом)
+scrollWidth/clientWidth: 1280,1280
+Texts:
+Погода
+
+Схоже, ви тут:
+
+Сокільники
+
+Львівська область, Україна
+
+Показати погоду
+Ні
+Пошук міста
+Назва міста
+
+Введіть назву міста українською або англійською (щонайменше 2 літери).
+
+Обрані міста
+
+Поки що немає обраних міст
+
+Знайдіть місто через пошук, відкрийте його і натисніть зірочку «Додати в обрані» біля назви. Місто з'явиться тут.
+Console: []
+Bad net: []
+Dialogs: []
+Requests: 200 localhost:8090/ | 200 localhost:8090/styles-UGCE4BQW.css | 200 localhost:8090/media/roboto-latin-wght-normal-3ZSHNGCF.woff2 | 200 localhost:8090/main-C7ZDLA6Y.js | 200 localhost:8090/media/roboto-cyrillic-wght-normal-PQJO5WEV.woff2 | 200 localhost:8090/chunk-BhYOB04R.js | 200 localhost:8090/chunk-B4qnXd8J.js | 200 api.bigdatacloud.net/data/reverse-geocode-client | 200 geocoding-api.open-meteo.com/v1/search | 200 geocoding-api.open-meteo.com/v1/search
+
+Interactive: ["Погода","Показати погоду","Ні",""]
+## Step 3-1.5s
+Device time: Sat Dec 05 2026 22:49:46 GMT+0200 (за східноєвропейським стандартним часом)
+scrollWidth/clientWidth: 1280,1280
+Texts:
+Погода
+До пошуку
+Сокільники
+
+Львівська область, Україна
+
+Зараз
+
+-1°
+
+Хмарно
+
+Відчувається як -5°
+
+Вітер
+1,9 м/с
+Вологість
+86%
+Станом на
+22:45
+місцевого часу
+Прогноз на 7 днів
+Сьогодні
+5 грудня
+Сніг
+Опади:
+2,9 мм
+ймовірність
+100%
+Максимум
+1°
+мінімум
+-1°
+Завтра
+6 грудня
+Хмарно
+Опади:
+0 мм
+ймовірність
+0%
+Максимум
+-1°
+мінімум
+-3°
+Понеділок
+7 грудня
+Невеликий сніг
+Опади:
+1,1 мм
+ймовірність
+6%
+Максимум
+0°
+мінімум
+-3°
+Вівторок
+8 грудня
+Невеликий снігопад
+Опади:
+4 мм
+ймовірність
+100%
+Максимум
+0°
+мінімум
+-1°
+Середа
+9 грудня
+Невеликий сніг
+Опади:
+0,3 мм
+ймовірність
+61%
+Максимум
+-1°
+мінімум
+-3°
+Четвер
+10 грудня
+Невеликий сніг
+Опади:
+2,7 мм
+ймовірність
+69%
+Максимум
+1°
+мінімум
+-4°
+Пʼятниця
+11 грудня
+Сильний сніг
+Опади:
+15,9 мм
+ймовірність
+53%
+Максимум
+0°
+мінімум
+-4°
+Console: []
+Bad net: []
+Dialogs: []
+Requests: 200 localhost:8090/ | 200 localhost:8090/styles-UGCE4BQW.css | 200 localhost:8090/media/roboto-latin-wght-normal-3ZSHNGCF.woff2 | 200 localhost:8090/main-C7ZDLA6Y.js | 200 localhost:8090/media/roboto-cyrillic-wght-normal-PQJO5WEV.woff2 | 200 localhost:8090/chunk-BhYOB04R.js | 200 localhost:8090/chunk-B4qnXd8J.js | 200 api.bigdatacloud.net/data/reverse-geocode-client | 200 geocoding-api.open-meteo.com/v1/search | 200 geocoding-api.open-meteo.com/v1/search | 200 localhost:8090/chunk-BCtLOgFE.js | 200 geocoding-api.open-meteo.com/v1/get | 200 api.open-meteo.com/v1/forecast
+
+## Step 3
+Device time: Sat Dec 05 2026 22:49:52 GMT+0200 (за східноєвропейським стандартним часом)
+scrollWidth/clientWidth: 1280,1280
+Texts:
+Погода
+До пошуку
+Сокільники
+
+Львівська область, Україна
+
+Зараз
+
+-1°
+
+Хмарно
+
+Відчувається як -5°
+
+Вітер
+1,9 м/с
+Вологість
+86%
+Станом на
+22:45
+місцевого часу
+Прогноз на 7 днів
+Сьогодні
+5 грудня
+Сніг
+Опади:
+2,9 мм
+ймовірність
+100%
+Максимум
+1°
+мінімум
+-1°
+Завтра
+6 грудня
+Хмарно
+Опади:
+0 мм
+ймовірність
+0%
+Максимум
+-1°
+мінімум
+-3°
+Понеділок
+7 грудня
+Невеликий сніг
+Опади:
+1,1 мм
+ймовірність
+6%
+Максимум
+0°
+мінімум
+-3°
+Вівторок
+8 грудня
+Невеликий снігопад
+Опади:
+4 мм
+ймовірність
+100%
+Максимум
+0°
+мінімум
+-1°
+Середа
+9 грудня
+Невеликий сніг
+Опади:
+0,3 мм
+ймовірність
+61%
+Максимум
+-1°
+мінімум
+-3°
+Четвер
+10 грудня
+Невеликий сніг
+Опади:
+2,7 мм
+ймовірність
+69%
+Максимум
+1°
+мінімум
+-4°
+Пʼятниця
+11 грудня
+Сильний сніг
+Опади:
+15,9 мм
+ймовірність
+53%
+Максимум
+0°
+мінімум
+-4°
+Console: []
+Bad net: []
+Dialogs: []
+Requests: 200 localhost:8090/ | 200 localhost:8090/styles-UGCE4BQW.css | 200 localhost:8090/media/roboto-latin-wght-normal-3ZSHNGCF.woff2 | 200 localhost:8090/main-C7ZDLA6Y.js | 200 localhost:8090/media/roboto-cyrillic-wght-normal-PQJO5WEV.woff2 | 200 localhost:8090/chunk-BhYOB04R.js | 200 localhost:8090/chunk-B4qnXd8J.js | 200 api.bigdatacloud.net/data/reverse-geocode-client | 200 geocoding-api.open-meteo.com/v1/search | 200 geocoding-api.open-meteo.com/v1/search | 200 localhost:8090/chunk-BCtLOgFE.js | 200 geocoding-api.open-meteo.com/v1/get | 200 api.open-meteo.com/v1/forecast

@@ -4,6 +4,8 @@ Version 2: the pool was cut from 51 to 28 TCs (merges and removals approved by t
 Version 3: R10 added (city suggestion by geolocation), TC-029 … TC-037, approved by the owner on 2026-12-05.
 Version 4: TCs added from the owner's manual check on an iPhone (icons, search, region spelling), TC-038 … TC-043, approved by the owner on 2026-12-05.
 Version 5: the template, the matrix and all TCs translated into English (owner's decision, 2026-12-05). UI strings and city and region names stay in Ukrainian in «» quotes.
+Version 6: in TC-025, TC-026 and TC-027 the «дані на HH:MM» time is the time of the weather data: not later than the moment of viewing and not more than 15 min earlier (owner's decision, 2026-12-06). It replaces the ±2 min tolerance.
+Version 7: TC-018 got step 6 (search for «Київ»), which its expected result already checked; in TC-025 step 7 reads "Retry, if a retry control is shown", because the app may recover by itself when the network returns (owner's approval, 2026-12-06).
 
 There is no public link yet: tests run against the app on a local machine. TC-001 (R1) cannot run until a public link exists (stage 8).
 

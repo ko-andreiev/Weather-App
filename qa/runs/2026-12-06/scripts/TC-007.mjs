@@ -1,0 +1,36 @@
+import { chromium } from '@playwright/test';
+import fs from 'fs';
+const D='runs/2026-12-06', ev=`${D}/evidence/TC-007`;
+const b = await chromium.launch();
+const c = await b.newContext({viewport:{width:1280,height:800},locale:'uk-UA',timezoneId:'Europe/Kyiv'});
+const p = await c.newPage();
+const logs=[], bad=[], dialogs=[];
+p.on('console',m=>{if(['error','warning'].includes(m.type()))logs.push(m.type()+': '+m.text())});
+p.on('pageerror',e=>logs.push('pageerror: '+e.message));
+p.on('dialog',d=>{dialogs.push(d.message());d.dismiss()});
+const reqs=[];
+p.on('response',r=>{const u=new URL(r.url());reqs.push(`${r.status()} ${u.host}${u.pathname}`);if(r.status()>=300)bad.push(`${r.status()} ${u.host}${u.pathname}`)});
+p.on('requestfailed',r=>{const u=new URL(r.url());bad.push('FAILED '+u.host+u.pathname)});
+let out='';
+async function rec(n,action){
+  out+=`\n## Step ${n}\n- Action taken: ${action}\n`;
+  const t=await p.evaluate(()=>new Date().toString());
+  await p.screenshot({path:`${ev}/step-${n}.png`,fullPage:true});
+  const txt=await p.evaluate(()=>document.body.innerText);
+  const m=await p.evaluate(()=>[document.documentElement.scrollWidth,document.documentElement.clientWidth]);
+  out+=`- Device time: ${t}\n- URL: ${p.url()}\n- Texts:\n\`\`\`\n${txt}\n\`\`\`\n- Measurements: scrollWidth=${m[0]}, clientWidth=${m[1]}\n- Console/network: console=${JSON.stringify(logs.splice(0))}; dialogs=${JSON.stringify(dialogs.splice(0))}; non-2xx/failed=${JSON.stringify(bad.splice(0))}; requests since last step=${JSON.stringify(reqs.splice(0))}\n- Screenshot: ${ev}/step-${n}.png\n`;
+}
+await p.goto('http://localhost:8090'); await p.waitForTimeout(2000);
+await rec(1,'Opened http://localhost:8090 in a fresh context');
+const inp=p.locator('input').first();
+await inp.click(); await inp.pressSequentially('Київ',{delay:80});
+await p.waitForTimeout(3000);
+const lst=await p.evaluate(()=>[...document.querySelectorAll('button,a,li,[role=option],[role=button]')].map(e=>e.tagName+'|'+(e.getAttribute('role')||'')+'|'+e.innerText.replace(/\n/g,' / ')).join('\n'));
+await rec(2,'Typed «Київ» into the search field ("Назва міста"), waited 3 s');
+out+=`- Interactive elements after step 2:\n\`\`\`\n${lst}\n\`\`\`\n`;
+const opt=p.locator('button,a,li,[role=option]').filter({hasText:'Миколаївська область'}).first();
+let act;
+if(await opt.count()){ await opt.click(); act='Clicked the option containing «Миколаївська область»'; await p.waitForTimeout(4000);} else act='Option with «Миколаївська область» NOT FOUND; nothing clicked';
+await rec(3,act);
+fs.writeFileSync(`${D}/output/TC-007.md`,`# TC-007 observations\nStatus: DONE\nBrowser/context: Chromium headless, fresh context, viewport 1280x800, locale uk-UA, timezone Europe/Kyiv, network on, no storage/service worker at start\nService URL patterns used: none (no routing)\n## Setup\nNone; fresh context (no profile dir needed).\n`+out);
+await b.close();

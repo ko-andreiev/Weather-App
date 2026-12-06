@@ -1,0 +1,33 @@
+import { chromium } from '@playwright/test';
+import fs from 'fs';
+const D='runs/2026-12-05', EV=`${D}/evidence/TC-031`;
+const log=[]; const out=(s)=>{log.push(s);console.log(s)};
+const browser=await chromium.launch({headless:true});
+const ctx=await browser.newContext({viewport:{width:1280,height:800},timezoneId:'Europe/Kyiv',locale:'uk-UA',permissions:['geolocation'],geolocation:{latitude:49.7869,longitude:23.9839}});
+const page=await ctx.newPage();
+const cons=[],bad=[],reqs=[],dialogs=[];
+page.on('console',m=>{if(['error','warning'].includes(m.type()))cons.push(m.type()+': '+m.text())});
+page.on('pageerror',e=>cons.push('pageerror: '+e.message));
+page.on('dialog',async d=>{dialogs.push(d.message());await d.dismiss()});
+page.on('response',r=>{const u=new URL(r.url());const s=r.status();reqs.push(`${s} ${u.host}${u.pathname}`);if(s>=300&&s<400||s>=400)bad.push(`${s} ${u.host}${u.pathname}`)});
+page.on('requestfailed',r=>{const u=new URL(r.url());bad.push(`FAILED ${u.host}${u.pathname}`)});
+async function rec(n,label){
+  await page.screenshot({path:`${EV}/step-${n}${label||''}.png`,fullPage:true});
+  const t=await page.evaluate(()=>document.body.innerText);
+  const dt=await page.evaluate(()=>new Date().toString());
+  const w=await page.evaluate(()=>[document.documentElement.scrollWidth,document.documentElement.clientWidth]);
+  out(`## Step ${n}${label||''}\nDevice time: ${dt}\nscrollWidth/clientWidth: ${w}\nTexts:\n${t}\nConsole: ${JSON.stringify(cons)}\nBad net: ${JSON.stringify(bad)}\nDialogs: ${JSON.stringify(dialogs)}\nRequests: ${reqs.join(' | ')}\n`);
+}
+await page.goto('http://localhost:8090',{waitUntil:'load'});
+await rec(1);
+await page.waitForTimeout(5000);
+await rec(2);
+const btns=await page.$$eval('button,a,[role=button],input',els=>els.map(e=>(e.innerText||e.value||e.getAttribute('aria-label')||e.placeholder||'').trim()));
+out('Interactive: '+JSON.stringify(btns));
+await page.getByText('Показати погоду',{exact:true}).click();
+await page.waitForTimeout(1500);
+await rec(3,'-1.5s');
+await page.waitForTimeout(5000);
+await rec(3);
+fs.writeFileSync(`${D}/output/TC-031.raw.txt`,log.join('\n'));
+await browser.close();

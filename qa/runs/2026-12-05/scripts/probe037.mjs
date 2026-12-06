@@ -1,0 +1,10 @@
+import { chromium } from '@playwright/test';
+const b = await chromium.launch();
+const c = await b.newContext({viewport:{width:375,height:812},isMobile:true,hasTouch:true,deviceScaleFactor:3,timezoneId:'Europe/Kyiv',locale:'uk-UA',permissions:['geolocation'],geolocation:{latitude:49.7869,longitude:23.9839}});
+const p = await c.newPage();
+p.on('request',r=>console.log('REQ',r.url().replace(/^(https?:\/\/[^?]+).*/,'$1')));
+await p.goto('http://localhost:8090');
+await p.waitForTimeout(5000);
+console.log(await p.evaluate(()=>document.body.innerText));
+console.log(await p.evaluate(()=>[...document.querySelectorAll('button,a,input,[role=button]')].map(e=>(e.innerText||e.getAttribute('aria-label')||e.placeholder||e.title)+'|'+e.tagName).join('\n')));
+await b.close();

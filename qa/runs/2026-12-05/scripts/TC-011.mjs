@@ -1,0 +1,37 @@
+import { chromium } from '@playwright/test';
+import fs from 'fs';
+const D='runs/2026-12-05', E=D+'/evidence/TC-011';
+const out=[];
+const log=s=>{out.push(s);console.log(s)};
+const browser=await chromium.launch();
+const ctx=await browser.newContext({viewport:{width:1280,height:800},timezoneId:'America/Los_Angeles',locale:'uk-UA'});
+const page=await ctx.newPage();
+const cons=[],net=[],dlg=[];
+page.on('console',m=>{if(['error','warning'].includes(m.type()))cons.push(m.type()+': '+m.text())});
+page.on('pageerror',e=>cons.push('pageerror: '+e.message));
+page.on('dialog',d=>{dlg.push(d.message());d.dismiss()});
+page.on('response',r=>{const u=new URL(r.url());net.push(r.status()+' '+u.host+u.pathname)});
+page.on('requestfailed',r=>{const u=new URL(r.url());net.push('FAILED '+u.host+u.pathname)});
+async function rec(n,suffix=''){
+  await page.screenshot({path:`${E}/step-${n}${suffix}.png`,fullPage:true});
+  const dt=await page.evaluate(()=>new Date().toString());
+  const txt=await page.evaluate(()=>document.body.innerText);
+  const w=await page.evaluate(()=>[document.documentElement.scrollWidth,document.documentElement.clientWidth]);
+  log(`## Step ${n}${suffix}\n- Device time: ${dt}\n- scrollWidth/clientWidth: ${w}\n- Texts:\n${txt}\n- Console: ${JSON.stringify(cons)}\n- Dialogs: ${JSON.stringify(dlg)}\n- Network (all): ${JSON.stringify(net)}`);
+}
+await page.goto('http://localhost:8090',{waitUntil:'networkidle'});
+await rec(1);
+const inp=page.locator('input').first();
+await inp.click();
+await inp.fill('Київ');
+await page.keyboard.press('Enter');
+await page.waitForTimeout(3000);
+await rec(2,'a');
+log('Step 2: chose first option "Київ / Місто Київ, Україна"');
+await page.locator('a',{hasText:'Місто Київ, Україна'}).click();
+await page.waitForTimeout(5000);
+await rec(2,'b');
+await page.waitForTimeout(3000);
+await rec(3);
+fs.writeFileSync(D+'/output/TC-011-raw.txt',out.join('\n'));
+await browser.close();

@@ -1,0 +1,13 @@
+import { chromium } from '@playwright/test';
+const b = await chromium.launch();
+const c = await b.newContext({viewport:{width:1280,height:800},locale:'uk-UA',timezoneId:'Europe/Kyiv'});
+const p = await c.newPage();
+p.on('request', r=>{ if(!/\.(js|css|png|svg|ico|woff2?)(\?|$)/.test(r.url())) { const u=new URL(r.url()); console.log(r.method(), u.host+u.pathname); }});
+await p.goto('http://localhost:8090');
+await p.waitForTimeout(1500);
+const inp = p.getByRole('searchbox').or(p.locator('input[type=search], input[type=text], input').first()).first();
+await inp.fill('Київ');
+await inp.press('Enter');
+await p.waitForTimeout(3000);
+console.log((await p.evaluate(()=>document.body.innerText)).slice(0,500));
+await b.close();
