@@ -8,7 +8,10 @@
       "Read(//home/pcone/.config/Claude/side-session-notes/**/stage-*)",
       "Read(//home/pcone/.config/Claude/side-session-notes/**/repo-*)",
       "Grep(//home/pcone/.config/Claude/side-session-notes/**)",
-      "Glob(//home/pcone/.config/Claude/side-session-notes/**)"
+      "Glob(//home/pcone/.config/Claude/side-session-notes/**)",
+      "Read(//tmp/claude-1000/-home-pcone-----------weather-app/**)",
+      "Grep(//tmp/claude-1000/-home-pcone-----------weather-app/**)",
+      "Glob(//tmp/claude-1000/-home-pcone-----------weather-app/**)"
     ]
   }
 }
