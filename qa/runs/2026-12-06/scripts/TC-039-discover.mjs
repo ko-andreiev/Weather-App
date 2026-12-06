@@ -1,0 +1,15 @@
+import { webkit, devices } from '@playwright/test';
+const b = await webkit.launch();
+const c = await b.newContext({viewport:{width:375,height:812},isMobile:true,hasTouch:true,deviceScaleFactor:3,timezoneId:'Europe/Kyiv',locale:'uk-UA'});
+const p = await c.newPage();
+const seen=new Set();
+p.on('request',r=>{const u=new URL(r.url());const k=u.host+u.pathname;if(!seen.has(k)){seen.add(k);console.log(r.method(),k, u.search.slice(0,60));}});
+await p.goto('http://localhost:8090');
+await p.waitForLoadState('networkidle');
+console.log(await p.evaluate(()=>[...document.querySelectorAll('input,button,a')].map(e=>e.tagName+':'+(e.innerText||e.placeholder||e.getAttribute('aria-label'))).join(' | ')));
+const inp=p.locator('input').first();
+await inp.fill('Львів');
+await inp.press('Enter');
+await p.waitForTimeout(3000);
+console.log((await p.evaluate(()=>document.body.innerText)).slice(0,800));
+await b.close();

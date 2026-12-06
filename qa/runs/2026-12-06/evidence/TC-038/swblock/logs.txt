@@ -1,0 +1,2 @@
+[15.1s] console.warning: Service Worker registration blocked by Playwright
+[29.1s] FAILED photon.komoot.io/api/ Load request cancelled

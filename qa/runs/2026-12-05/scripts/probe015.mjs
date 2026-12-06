@@ -1,0 +1,15 @@
+import { chromium } from '@playwright/test';
+const b = await chromium.launch();
+const c = await b.newContext({viewport:{width:1280,height:800},locale:'uk-UA',timezoneId:'Europe/Kyiv'});
+const p = await c.newPage();
+c.on('request', r=>{ if(!r.url().endsWith('.js')) console.log('REQ', r.url().slice(0,150)); });
+await p.goto('http://localhost:8090');
+await p.waitForTimeout(2000);
+console.log(await p.evaluate(()=>document.body.innerText));
+console.log(await p.evaluate(()=>[...document.querySelectorAll('button,a,input,[role=button]')].map(e=>e.tagName+'|'+(e.innerText||e.getAttribute('aria-label')||e.placeholder||'')).join('\n')));
+const inp = p.locator('input').first();
+await inp.fill('Odessa'); await p.waitForTimeout(2500);
+console.log('---AFTER');
+console.log(await p.evaluate(()=>document.body.innerText));
+console.log(await p.evaluate(()=>[...document.querySelectorAll('button,a,input,[role=button],li,[role=option]')].map(e=>e.tagName+'|'+(e.innerText||e.getAttribute('aria-label')||e.placeholder||'')).join('\n')));
+await b.close();

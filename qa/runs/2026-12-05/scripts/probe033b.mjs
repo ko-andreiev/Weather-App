@@ -1,0 +1,12 @@
+import { chromium } from '@playwright/test';
+const ctx = await chromium.launchPersistentContext('runs/2026-12-05/profiles/probe033',{viewport:{width:1280,height:800},timezoneId:'Europe/Kyiv',locale:'uk-UA'});
+const p = ctx.pages()[0]||await ctx.newPage();
+await p.goto('http://localhost:8090');
+await p.fill('input','Львів');
+await p.waitForTimeout(2500);
+await p.click('a:has-text("Львів")');
+await p.waitForTimeout(3000);
+console.log(p.url());
+console.log(await p.evaluate(()=>document.body.innerText.slice(0,500)));
+console.log(await p.evaluate(()=>[...document.querySelectorAll('button,a,input,[role=button]')].map(e=>e.tagName+'|'+(e.innerText||'').slice(0,60)+'|'+(e.getAttribute('aria-label')||'')+'|'+(e.title||'')+'|'+e.getAttribute('aria-pressed')).join('\n')));
+await ctx.close();

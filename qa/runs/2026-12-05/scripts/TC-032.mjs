@@ -1,0 +1,30 @@
+import { chromium } from '@playwright/test';
+import fs from 'fs';
+const D='runs/2026-12-05/evidence/TC-032';
+const b = await chromium.launch();
+const c = await b.newContext({viewport:{width:1280,height:800},timezoneId:'Europe/Kyiv',locale:'uk-UA',permissions:['geolocation'],geolocation:{latitude:35.6895,longitude:139.6917}});
+const p = await c.newPage();
+const log=[];
+p.on('console',m=>{if(['error','warning'].includes(m.type()))log.push('console '+m.type()+': '+m.text())});
+p.on('pageerror',e=>log.push('pageerror: '+e.message));
+p.on('dialog',d=>{log.push('dialog: '+d.message());d.dismiss()});
+p.on('response',r=>{const u=new URL(r.url());if(r.status()>=300)log.push('net '+r.status()+' '+u.host+u.pathname)});
+p.on('requestfailed',r=>{const u=new URL(r.url());log.push('failed '+u.host+u.pathname)});
+const reqs=[];p.on('request',r=>{const u=new URL(r.url());if(u.host!=='localhost:8090')reqs.push(u.host+u.pathname)});
+async function rec(n,suffix=''){
+  await p.screenshot({path:`${D}/step-${n}${suffix}.png`,fullPage:true});
+  const o=await p.evaluate(()=>({t:new Date().toString(),txt:document.body.innerText,sw:document.documentElement.scrollWidth,cw:document.documentElement.clientWidth}));
+  console.log(`--- step ${n}${suffix}\nDevice time: ${o.t}\nscrollWidth ${o.sw} clientWidth ${o.cw}\nTEXT:\n${o.txt}\nLOG: ${JSON.stringify(log)}\nEXT REQS: ${JSON.stringify(reqs)}`);
+}
+await p.goto('http://localhost:8090');
+await p.waitForLoadState('load');
+await rec(1);
+await p.getByText('Схоже, ви тут').waitFor({timeout:30000});
+await p.waitForTimeout(1000);
+await rec(2);
+const t=await p.evaluate(()=>new Date().toString());
+console.log('CLOCK before click',t);
+await p.getByText('Показати погоду').click();
+await p.waitForTimeout(5000);
+await rec(3);
+await b.close();

@@ -1,0 +1,34 @@
+import { chromium } from '@playwright/test';
+import fs from 'fs';
+const D='runs/2026-12-05', E=D+'/evidence/TC-036';
+const browser = await chromium.launch();
+const ctx = await browser.newContext({viewport:{width:1280,height:800},locale:'uk-UA',timezoneId:'Europe/Kyiv',permissions:['geolocation'],geolocation:{latitude:30,longitude:-40}});
+const page = await ctx.newPage();
+const cons=[],bad=[],dlg=[],reqs=[];
+page.on('console',m=>{if(['error','warning'].includes(m.type()))cons.push(m.type()+': '+m.text())});
+page.on('pageerror',e=>cons.push('pageerror: '+e.message));
+page.on('dialog',async d=>{dlg.push(d.type()+': '+d.message());await d.dismiss()});
+page.on('response',r=>{const u=new URL(r.url());reqs.push(r.status()+' '+u.host+u.pathname);if(r.status()>=300&&r.status()<400||r.status()>=400)bad.push(r.status()+' '+u.host+u.pathname)});
+page.on('requestfailed',r=>{const u=new URL(r.url());bad.push('FAILED '+u.host+u.pathname+' '+r.failure()?.errorText)});
+const out={};
+async function rec(n,suffix=''){
+  await page.screenshot({path:`${E}/step-${n}${suffix}.png`,fullPage:true});
+  const o={time:await page.evaluate(()=>new Date().toString()),text:await page.evaluate(()=>document.body.innerText),w:await page.evaluate(()=>[document.documentElement.scrollWidth,document.documentElement.clientWidth]),cons:[...cons],bad:[...bad],dlg:[...dlg],reqs:[...reqs]};
+  fs.writeFileSync(`${E}/step-${n}${suffix}.json`,JSON.stringify(o,null,1));
+  console.log('=== step',n,suffix,'\n',o.time,'\n',o.text,'\n',o.w,'\n',JSON.stringify(o.cons),JSON.stringify(o.bad),JSON.stringify(o.dlg));
+}
+await page.goto('http://localhost:8090',{waitUntil:'load'});
+await page.waitForTimeout(1000);
+await rec(1);
+await page.waitForTimeout(10000);
+await rec(2);
+console.log(await page.evaluate(()=>[...document.querySelectorAll('button,a,input,[role=button]')].map(e=>e.tagName+'|'+(e.innerText||e.getAttribute('aria-label')||e.placeholder||'')).join('\n')));
+const inp=page.locator('input[type=search],input[type=text],input:not([type])').first();
+await inp.fill('Київ');
+await page.waitForTimeout(2500);
+await rec(3,'-typed');
+await page.getByText('Місто Київ, Україна').first().click();
+await page.waitForTimeout(5000);
+await rec(3);
+fs.writeFileSync(D+'/output/TC-036.reqs.txt',reqs.join('\n'));
+await browser.close();

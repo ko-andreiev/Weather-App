@@ -1,0 +1,14 @@
+200 localhost:8090/
+200 localhost:8090/styles-UGCE4BQW.css
+200 localhost:8090/media/roboto-latin-wght-normal-3ZSHNGCF.woff2
+200 localhost:8090/main-C7ZDLA6Y.js
+200 localhost:8090/media/roboto-cyrillic-wght-normal-PQJO5WEV.woff2
+200 localhost:8090/chunk-BhYOB04R.js
+200 localhost:8090/chunk-B4qnXd8J.js
+200 api.bigdatacloud.net/data/reverse-geocode-client
+200 geocoding-api.open-meteo.com/v1/search
+200 geocoding-api.open-meteo.com/v1/search
+200 photon.komoot.io/api/
+200 localhost:8090/chunk-BCtLOgFE.js
+200 geocoding-api.open-meteo.com/v1/get
+200 api.open-meteo.com/v1/forecast

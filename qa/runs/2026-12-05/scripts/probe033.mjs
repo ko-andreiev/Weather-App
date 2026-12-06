@@ -1,0 +1,13 @@
+import { chromium } from '@playwright/test';
+const ctx = await chromium.launchPersistentContext('runs/2026-12-05/profiles/probe033',{viewport:{width:1280,height:800},timezoneId:'Europe/Kyiv',locale:'uk-UA'});
+const p = ctx.pages()[0]||await ctx.newPage();
+await p.goto('http://localhost:8090');
+await p.waitForTimeout(2000);
+console.log(await p.evaluate(()=>document.body.innerText));
+console.log(await p.evaluate(()=>[...document.querySelectorAll('button,a,input,[role=button]')].map(e=>e.tagName+'|'+(e.innerText||'')+'|'+(e.getAttribute('aria-label')||'')+'|'+(e.placeholder||'')).join('\n')));
+await p.fill('input','Львів');
+await p.waitForTimeout(2500);
+console.log('---');
+console.log(await p.evaluate(()=>document.body.innerText));
+console.log(await p.evaluate(()=>[...document.querySelectorAll('button,a,input,[role=button],li')].map(e=>e.tagName+'|'+(e.innerText||'').slice(0,60)+'|'+(e.getAttribute('aria-label')||'')).join('\n')));
+await ctx.close();

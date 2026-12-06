@@ -1,0 +1,11 @@
+import { chromium } from '@playwright/test';
+const b = await chromium.launch();
+const c = await b.newContext({viewport:{width:1280,height:800},locale:'uk-UA',timezoneId:'Europe/Kyiv'});
+const p = await c.newPage();
+p.on('request',r=>{if(!/localhost:8090/.test(r.url()))console.log('REQ',r.url().replace(/\?.*/,''))});
+await p.goto('http://localhost:8090');
+await p.getByRole('searchbox').fill('Київ');
+await p.waitForTimeout(3000);
+console.log(await p.evaluate(()=>document.body.innerText));
+console.log(await p.evaluate(()=>[...document.querySelectorAll('button,a,input,[role=button],[role=option],li')].map(e=>e.tagName+'|'+e.getAttribute('role')+'|'+(e.innerText||e.getAttribute('aria-label')||'')).join('\n')));
+await b.close();

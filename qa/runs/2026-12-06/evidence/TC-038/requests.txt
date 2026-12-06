@@ -1,0 +1,14 @@
+start 0.0s dur 0.0s document localhost:8090/
+start 0.0s dur 5.0s other localhost:8090/manifest.webmanifest
+start 0.0s dur 5.0s stylesheet localhost:8090/styles-UGCE4BQW.css
+start 0.0s dur 5.0s script localhost:8090/main-EZE7KLKJ.js
+start 5.0s dur 5.0s font localhost:8090/media/roboto-latin-wght-normal-3ZSHNGCF.woff2
+start 5.1s dur 5.0s script localhost:8090/chunk--69dVVG1.js
+start 5.1s dur 5.0s font localhost:8090/media/roboto-cyrillic-wght-normal-PQJO5WEV.woff2
+start 10.1s dur 5.0s script localhost:8090/chunk-CCS0DzU9.js
+start 15.1s dur 5.0s xhr localhost:8090/ngsw-worker.js
+start 26.3s dur 0.0s fetch geocoding-api.open-meteo.com/v1/search
+start 26.4s dur 0.0s fetch photon.komoot.io/api/
+start 39.4s dur 0.0s script localhost:8090/chunk-D2M8I_o5.js
+start 39.4s dur 0.0s fetch geocoding-api.open-meteo.com/v1/get
+start 39.6s dur 0.0s fetch api.open-meteo.com/v1/forecast

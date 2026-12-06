@@ -1,0 +1,22 @@
+# Run 2 verdicts (lead's working log)
+
+- TC-007: PASS. 6 options; «Київ» «Місто Київ, Україна» and «Київ» «Миколаївська область, Україна» differ by region; step 3 shows «Київ» + «Миколаївська область, Україна» with weather and 7 days.
+- TC-041: PASS (bug #29 retest). «Kharkov» → «Харків» «Харківська область, Україна» first; «Kiev» → «Київ» «Місто Київ» first; «Tokio» → «Токіо» Японія first. Kiev list also has «Kiev» «Пермський край, Росія».
+  - Observation: «Kharkove» subtitle reads «Чернігівська, Україна» (no «область»). Compare with TC-043.
+- TC-017: PASS. Clear "not found" text for both nonsense queries, no tech details, new search works; «Київ» found after, message gone.
+- TC-042: PASS (bug #30 retest). No districts/quarters/unrelated places in Tokyo/London/Paris/Kyiv; first results «Токіо», «Лондон», «Париж», «Київ» «Місто Київ». Also TC-017/TC-007 «Київ» lists have no «Київський район»/«квартал».
+  - Observation: region «Karnali Province» shown in English (Tokyo, Непал); «Сокксксарген» (Philippines) looks garbled.
+- TC-028: PASS. Offline «Tokyo» → «Немає з'єднання з інтернетом. Перевірте мережу і спробуйте ще.» + «Спробувати ще», no results, no Kyiv data as Tokyo. «Показано дані на 10:15» in step 3 (data time again).
+- TC-039 (WebKit): PASS. Screenshots: header icon + «Погода», search icon, clear «×» (aria «Очистити пошук»), star, remove «×» with Ukrainian aria-label; no Latin service words. No third-party hosts requested at all (nothing to block).
+- TC-026: PASS. 500 on forecast → «Не вдалося оновити: сервіс погоди не відповідає. Показано дані на 22:15.» + «Спробувати ще», 23° same; device 10:17 Kyiv − 12 h = 22:17, label 22:15 (within ±2 min; data time, see open question).
+- TC-022: PASS. Offline: «Немає з'єднання з інтернетом…» banner + search message, «Спробувати ще»; after online + retry «Київ» found (6), query kept.
+- TC-040 (WebKit): PASS. Offline relaunch: header icon + «Погода», search icon, «×» in favorites, offline icon; city page star, weather icons, «Показано дані на 10:15». Same icons as online (TC-039 screenshots). No Latin service words.
+- TC-043: PASS. «Місто Київ, Україна» at line start, «Миколаївська область», «Львівська область» lowercase everywhere (options, city page, favorites).
+- TC-013: PASS. Favorites «Львів» + «Нью-Йорк» after reload and relaunch, no duplicates; NY «Станом на 03:15» at Kyiv ~10:18 (−7 h).
+- TC-016: PASS (bug #28 retest). Offline + `{not json`: UI loads, offline banner + «Спробувати ще», favorites «Не вдалося прочитати збережені обрані міста. Додайте їх знову через пошук.»; online: search works, no garbage; «Київ» saved after reload. No technical text.
+- TC-003: PASS. All three apostrophes find «Кам’янець-Подільський» «Хмельницька область, Україна»; weather shown; apostrophe rendered as U+2019.
+- TC-027: PASS* (bug #27 retest: fixed). Offline relaunch: UI + offline banner + «Спробувати ще», favorites «Львів»; city page «Не вдалося оновити: немає з'єднання з інтернетом. Показано дані на 10:15.» + same values. Label 10:15 vs viewing 10:18:31 = 3.5 min, outside ±2 min: label is data time (15-min step), same open question as TC-025/026 in run 1.
+- TC-025: PASS*. Offline: «Показано дані на 17:15» + «Спробувати ще», same 13° and forecast. Label 17:15 vs device 10:19:11 + 7 h = 17:19 (4 min, outside ±2: data time, open question). Online: the app cleared the offline line by itself within 1.5 s, so step 7 (retry) had no button: not needed; «Станом на 17:15» at Tokyo 17:19 is within −30…+1 min.
+- TC-002: PASS. «Київ»/«Kyiv» → «Київ» «Місто Київ» first, same page /city/703448; «Lviv» → «Львів» first; «Токіо»/«Tokyo» → «Токіо, Японія», same 13° and forecast. No errors.
+- TC-038 (WebKit): PASS. Run B (SW blocked so the 5 s delay hits all requests): first content at ~15 s already with icons (header, search, star); no Latin service words at 0/3/10 s; clear «×» and favorites remove with Ukrainian aria; no icon-font requests at all (fonts are local Roboto). Run A: SW served search/forecast without delay. Observation: ~15 s blank screen before first content on this network.
+- 2026-12-06 owner decision «Час даних, правити ТК»: TC-025, TC-027 re-judged Pass under the new rule (label not later than viewing, at most 15 min earlier).
