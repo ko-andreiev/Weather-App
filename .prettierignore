@@ -6,3 +6,5 @@ package-lock.json
 .claude/skills
 skills-lock.json
 qa/runs
+ai-sessions/*
+!ai-sessions/README.md
