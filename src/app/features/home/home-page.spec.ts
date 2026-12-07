@@ -183,4 +183,45 @@ describe('HomePage', () => {
 
     expect(card()).toBeNull();
   });
+
+  describe('the «Вперше тут?» note', () => {
+    function intro(): HTMLElement | null {
+      return element().querySelector('app-intro-card section');
+    }
+
+    function button(text: string): HTMLButtonElement | undefined {
+      return [...(intro()?.querySelectorAll('button') ?? [])].find(
+        (b) => b.textContent?.trim() === text,
+      );
+    }
+
+    afterEach(() => {
+      document.querySelectorAll('.cdk-overlay-container').forEach((el) => (el.innerHTML = ''));
+    });
+
+    it('explains the app to a new user', () => {
+      expect(intro()?.textContent).toContain('Вперше тут?');
+      expect(intro()?.textContent).toContain('дані на HH:MM');
+    });
+
+    it('«Як це працює» opens the help', async () => {
+      button('Як це працює')?.click();
+      // The dialog loads on first use.
+      await vi.waitFor(() => expect(document.querySelector('mat-dialog-container')).not.toBeNull());
+      await harness.fixture.whenStable();
+
+      const dialog = document.querySelector('mat-dialog-container');
+      expect(dialog?.textContent).toContain('Як користуватися');
+      expect(dialog?.querySelectorAll('li')).toHaveLength(5);
+    });
+
+    it('«Зрозуміло» closes it for good', async () => {
+      button('Зрозуміло')?.click();
+      await harness.fixture.whenStable();
+
+      expect(intro()).toBeNull();
+      const stored = TestBed.inject(BROWSER_STORAGE)?.getItem('weather.dismissedHints');
+      expect(JSON.parse(stored ?? '')).toEqual({ version: 1, items: ['intro'] });
+    });
+  });
 });

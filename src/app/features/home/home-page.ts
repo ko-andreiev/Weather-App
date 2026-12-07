@@ -9,10 +9,11 @@ import { deviceHour, greeting, skyPhase } from '../../shared/sky';
 import { FavoriteList } from '../favorites/favorite-list';
 import { CitySearch, QUERY_PARAM } from '../search/city-search';
 import { CitySuggestionCard } from './city-suggestion-card';
+import { IntroCard } from './intro-card';
 
 /**
  * Home page (`/`), drawn on the sky: a greeting, city search, the city suggested by geolocation
- * with its weather now, and the favorites with theirs.
+ * with its weather now, the favorites with theirs, and the «Вперше тут?» note for new users.
  *
  * The suggestion card appears below the search, so it would push the search results down. To
  * keep the page from jumping under the user's finger, the card only appears while the search is
@@ -21,7 +22,7 @@ import { CitySuggestionCard } from './city-suggestion-card';
  */
 @Component({
   selector: 'app-home-page',
-  imports: [CitySearch, CitySuggestionCard, FavoriteList],
+  imports: [CitySearch, CitySuggestionCard, FavoriteList, IntroCard],
   templateUrl: './home-page.html',
   styleUrl: './home-page.scss',
   host: { class: 'sky-page', '[attr.data-sky]': 'sky' },

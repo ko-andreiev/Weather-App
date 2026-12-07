@@ -7,7 +7,10 @@ import favoriteListTemplate from '../features/favorites/favorite-list.html' with
 import citySuggestionCardTemplate from '../features/home/city-suggestion-card.html' with {
   loader: 'text',
 };
+import helpDialogTemplate from '../features/help/help-dialog.html' with { loader: 'text' };
+import { HELP_STEPS } from '../features/help/help-dialog';
 import homePageTemplate from '../features/home/home-page.html' with { loader: 'text' };
+import introCardTemplate from '../features/home/intro-card.html' with { loader: 'text' };
 import citySearchTemplate from '../features/search/city-search.html' with { loader: 'text' };
 import { ICON_NAMES, provideIcons } from './icons';
 import { WEATHER_CODES, describeWeather } from './weather-code';
@@ -18,7 +21,9 @@ const TEMPLATES: Readonly<Record<string, string>> = {
   'city-page.html': cityPageTemplate,
   'favorite-list.html': favoriteListTemplate,
   'city-suggestion-card.html': citySuggestionCardTemplate,
+  'help-dialog.html': helpDialogTemplate,
   'home-page.html': homePageTemplate,
+  'intro-card.html': introCardTemplate,
   'city-search.html': citySearchTemplate,
 };
 
@@ -69,6 +74,11 @@ function weatherIconNames(): string[] {
   ];
 }
 
+/** Icons named in component data. */
+function dataIconNames(): string[] {
+  return HELP_STEPS.map((step) => step.icon);
+}
+
 describe('icons', () => {
   it('finds the icons in the templates', () => {
     expect(iconTags().length).toBeGreaterThan(10);
@@ -93,7 +103,7 @@ describe('icons', () => {
   });
 
   it('has no icon that nothing uses', () => {
-    const used = new Set([...templateIconNames(), ...weatherIconNames()]);
+    const used = new Set([...templateIconNames(), ...weatherIconNames(), ...dataIconNames()]);
     expect(ICON_NAMES.filter((name) => !used.has(name))).toEqual([]);
   });
 
