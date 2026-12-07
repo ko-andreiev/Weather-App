@@ -4,23 +4,26 @@ import { ActivatedRoute } from '@angular/router';
 import { map } from 'rxjs';
 import { City } from '../../core/city.model';
 import { CitySuggestion } from '../../core/city-suggestion';
+import { deviceHour, greeting, skyPhase } from '../../shared/sky';
 import { FavoriteList } from '../favorites/favorite-list';
 import { CitySearch, QUERY_PARAM } from '../search/city-search';
 import { CitySuggestionCard } from './city-suggestion-card';
 
 /**
- * Home page (`/`): the city suggested by geolocation, city search and the favorites list.
+ * Home page (`/`), drawn on the sky: a greeting, city search, the city suggested by geolocation
+ * and the favorites list.
  *
- * The suggestion card sits above the search, so showing it moves the search field down. To keep
- * the field from jumping under the user's finger, the card only appears while the search is not
- * in use (field not focused, nothing searched). A suggestion found while the user is searching
- * waits until they leave the field empty; once shown, the card stays until answered.
+ * The suggestion card appears below the search, so it would push the search results down. To
+ * keep the page from jumping under the user's finger, the card only appears while the search is
+ * not in use (field not focused, nothing searched). A suggestion found while the user is
+ * searching waits until they leave the field empty; once shown, the card stays until answered.
  */
 @Component({
   selector: 'app-home-page',
   imports: [CitySearch, CitySuggestionCard, FavoriteList],
   templateUrl: './home-page.html',
   styleUrl: './home-page.scss',
+  host: { class: 'sky-page', '[attr.data-sky]': 'sky' },
 })
 export class HomePage {
   private readonly suggestions = inject(CitySuggestion);
@@ -47,6 +50,11 @@ export class HomePage {
       return alreadyShown || !searching ? city : null;
     },
   });
+
+  private readonly hour = deviceHour();
+  /** Both by the device's clock. */
+  protected readonly greeting = greeting(this.hour);
+  protected readonly sky = skyPhase(this.hour);
 
   constructor() {
     this.suggestions.start();

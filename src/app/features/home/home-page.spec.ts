@@ -86,13 +86,13 @@ describe('HomePage', () => {
     expect(searchInput()).not.toBeNull();
   });
 
-  it('suggests the city found, with region and country, above the search', async () => {
+  it('suggests the city found, with region and country, below the search', async () => {
     await find(KYIV);
 
     const lines = [...(card()?.querySelectorAll('p') ?? [])].map((p) => p.textContent?.trim());
     expect(lines).toEqual(['Схоже, ви тут:', 'Київ', 'Місто Київ, Україна']);
     const order = card()?.compareDocumentPosition(searchInput()) ?? 0;
-    expect(order & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+    expect(order & Node.DOCUMENT_POSITION_PRECEDING).toBeTruthy();
   });
 
   it('adds the district for an ordinary settlement', async () => {

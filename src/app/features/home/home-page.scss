@@ -4,8 +4,22 @@
   gap: 24px;
 }
 
+p {
+  margin: 0;
+}
+
+.greeting {
+  color: var(--mat-sys-on-surface-variant);
+  font: var(--mat-sys-title-medium);
+}
+
+.title {
+  margin: 4px 0 16px;
+  font: var(--mat-sys-headline-medium);
+}
+
 .section-title {
-  margin: 0 0 8px;
+  margin: 0 0 12px;
   font: var(--mat-sys-title-medium);
 }
 

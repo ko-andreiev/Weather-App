@@ -34,3 +34,65 @@ body {
   font: var(--mat-sys-body-medium);
   overflow-wrap: anywhere;
 }
+
+// Panels on pages: plain surface by default, frosted glass on the sky (see `.sky-theme`).
+html {
+  --app-panel: var(--mat-sys-surface);
+  --app-panel-border: var(--mat-sys-outline-variant);
+  --app-panel-blur: none;
+}
+
+.app-panel {
+  border: 1px solid var(--app-panel-border);
+  border-radius: var(--mat-sys-corner-extra-large);
+  background-color: var(--app-panel);
+  backdrop-filter: var(--app-panel-blur);
+}
+
+// The home page sky: always dark enough for light text, in light and dark device themes.
+// `color-scheme: dark` makes every `--mat-sys-*` color (they use `light-dark()`) pick its dark
+// value inside, so Material components look right on the sky without their own overrides.
+.sky-theme {
+  color-scheme: dark;
+  color: var(--mat-sys-on-surface);
+  --mat-sys-surface: transparent;
+  --app-panel: rgb(12 18 60 / 30%);
+  --app-panel-border: rgb(255 255 255 / 22%);
+  --app-panel-blur: blur(18px);
+
+  @include mat.form-field-overrides(
+    (
+      outlined-container-shape: 28px,
+      outlined-outline-color: rgb(255 255 255 / 55%),
+    )
+  );
+}
+
+// A page drawn on the sky: `class="sky-page"` and `data-sky="dawn|day|dusk|night"` on its host.
+// The sky is the body background, so it fills the window and stays put while the page scrolls;
+// the fixed layer behind the page covers browsers without `:has()`. Every color keeps white text
+// at 4.5:1 or more.
+$skies: (
+  dawn: linear-gradient(180deg, #27336f 0%, #4f4a9a 45%, #8a5c97 75%, #b5606a 100%),
+  day: linear-gradient(180deg, #123f86 0%, #1f58a8 45%, #2f6db8 75%, #3a74b8 100%),
+  dusk: linear-gradient(180deg, #212c66 0%, #45449e 40%, #7a59a6 72%, #9c5a85 100%),
+  night: linear-gradient(180deg, #0b1030 0%, #18205a 50%, #2a2f78 100%),
+);
+
+.sky-page::before {
+  content: '';
+  position: fixed;
+  inset: 0;
+  z-index: -1;
+  background: var(--sky);
+}
+
+@each $phase, $gradient in $skies {
+  [data-sky='#{$phase}'] {
+    --sky: #{$gradient};
+  }
+
+  body:has(.sky-page[data-sky='#{$phase}']) {
+    background: $gradient fixed;
+  }
+}

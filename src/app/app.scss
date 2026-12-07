@@ -12,7 +12,9 @@
 }
 
 .toolbar {
-  padding-inline: 16px;
+  gap: 8px;
+  justify-content: space-between;
+  padding-inline: 16px 8px;
   background-color: var(--mat-sys-surface-container);
 }
 
@@ -41,4 +43,16 @@
   max-width: 720px;
   margin-inline: auto;
   padding: 16px;
+}
+
+// On the sky (drawn by the page) the header scrolls away with the page instead of covering it.
+:host(.sky-theme) {
+  .header {
+    position: static;
+  }
+
+  .toolbar {
+    background: transparent;
+    color: #fff;
+  }
 }

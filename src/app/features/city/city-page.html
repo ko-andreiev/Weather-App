@@ -36,16 +36,16 @@
   }
 
   @case ('not-found') {
-    <mat-card appearance="outlined" class="message" role="alert">
+    <div class="message app-panel" role="alert">
       <mat-icon class="message-icon" aria-hidden="true" svgIcon="location_off" />
       <h1 class="message-title">Місто не знайдено</h1>
       <p>Можливо, посилання застаріло або має помилку. Знайдіть місто через пошук.</p>
       <a mat-flat-button routerLink="/">Шукати місто</a>
-    </mat-card>
+    </div>
   }
 
   @case ('error') {
-    <mat-card appearance="outlined" class="message" role="alert">
+    <div class="message app-panel" role="alert">
       @if (view.reason === 'offline') {
         <mat-icon class="message-icon" aria-hidden="true" svgIcon="wifi_off" />
         <h2 class="message-title">Немає з'єднання з інтернетом</h2>
@@ -56,7 +56,7 @@
         <p>Спробуйте ще раз за хвилину.</p>
       }
       <button mat-flat-button type="button" (click)="retry()">Спробувати ще</button>
-    </mat-card>
+    </div>
   }
 
   @case ('ready') {
@@ -84,38 +84,36 @@
     }
     <section class="current" aria-labelledby="current-title">
       <h2 id="current-title" class="section-title">Зараз</h2>
-      <mat-card appearance="outlined">
-        <div class="now">
-          <mat-icon class="now-icon" aria-hidden="true" [svgIcon]="current.icon" />
-          <p class="now-temperature">{{ current.temperature }}</p>
-          <div class="now-text">
-            <p class="now-description">{{ current.description }}</p>
-            <p class="muted">Відчувається як {{ current.feelsLike }}</p>
-          </div>
+      <div class="now">
+        <p class="now-temperature">{{ current.temperature }}</p>
+        <mat-icon class="now-icon" aria-hidden="true" [svgIcon]="current.icon" />
+      </div>
+      <div class="now-text">
+        <p class="now-description">{{ current.description }}</p>
+        <p class="muted">Відчувається як {{ current.feelsLike }}</p>
+      </div>
+      <dl class="details app-panel">
+        <div>
+          <dt>Вітер</dt>
+          <dd>{{ current.wind }}</dd>
         </div>
-        <dl class="details">
-          <div>
-            <dt>Вітер</dt>
-            <dd>{{ current.wind }}</dd>
-          </div>
-          <div>
-            <dt>Вологість</dt>
-            <dd>{{ current.humidity }}</dd>
-          </div>
-          <div>
-            <dt>Станом на</dt>
-            <dd>
-              <span class="reading-time">{{ current.time }}</span>
-              <span class="local-note muted">місцевого часу</span>
-            </dd>
-          </div>
-        </dl>
-      </mat-card>
+        <div>
+          <dt>Вологість</dt>
+          <dd>{{ current.humidity }}</dd>
+        </div>
+        <div>
+          <dt>Станом на</dt>
+          <dd>
+            <span class="reading-time">{{ current.time }}</span>
+            <span class="local-note muted">місцевого часу</span>
+          </dd>
+        </div>
+      </dl>
     </section>
 
     <section class="days" aria-labelledby="days-title">
       <h2 id="days-title" class="section-title">Прогноз на 7 днів</h2>
-      <mat-card appearance="outlined">
+      <div class="app-panel">
         <ol class="day-list">
           @for (day of view.forecast.days; track day.date) {
             <li class="day">
@@ -143,7 +141,7 @@
             </li>
           }
         </ol>
-      </mat-card>
+      </div>
     </section>
   }
 }

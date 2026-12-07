@@ -1,10 +1,12 @@
 import { Routes } from '@angular/router';
 import { PAGE_SHOWS_OFFLINE } from './features/offline/offline-banner';
+import { PAGE_HAS_SKY } from './shared/sky';
 
 export const routes: Routes = [
   {
     path: '',
     title: 'Погода',
+    data: { [PAGE_HAS_SKY]: true },
     loadComponent: () => import('./features/home/home-page').then((m) => m.HomePage),
   },
   {
@@ -15,7 +17,7 @@ export const routes: Routes = [
     path: 'city/:id',
     title: 'Погода',
     // The page shows its own "no internet" notice with the saved forecast.
-    data: { [PAGE_SHOWS_OFFLINE]: true },
+    data: { [PAGE_SHOWS_OFFLINE]: true, [PAGE_HAS_SKY]: true },
     loadComponent: () => import('./features/city/city-page').then((m) => m.CityPage),
   },
   { path: '**', redirectTo: '' },
