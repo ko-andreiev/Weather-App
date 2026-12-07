@@ -1,4 +1,12 @@
-import { Component, ElementRef, Injector, afterNextRender, computed, inject } from '@angular/core';
+import {
+  Component,
+  ElementRef,
+  Injector,
+  afterNextRender,
+  computed,
+  inject,
+  input,
+} from '@angular/core';
 import { MatButtonModule } from '@angular/material/button';
 import { MatIconModule } from '@angular/material/icon';
 import { MatSnackBar } from '@angular/material/snack-bar';
@@ -22,6 +30,8 @@ interface FavoriteRow extends CityLabel {
   readonly removeLabel: string;
   /** The weather there now; a saved copy offline; missing when neither is known. */
   readonly weather?: ConditionsView;
+  /** The device is in this city. */
+  readonly here: boolean;
 }
 
 /**
@@ -42,6 +52,9 @@ export class FavoriteList {
   private readonly host = inject<ElementRef<HTMLElement>>(ElementRef);
   private readonly injector = inject(Injector);
 
+  /** The city the device is in (from the geolocation suggestion); its tile says «Ви тут». */
+  readonly hereId = input<number>();
+
   /** Saved favorites could not be read: say so instead of losing them silently. */
   protected readonly unreadable = this.favorites.unreadable;
 
@@ -49,6 +62,7 @@ export class FavoriteList {
 
   protected readonly rows = computed(() => {
     const conditions = this.conditions();
+    const hereId = this.hereId();
     return this.favorites.list().map((city): FavoriteRow => {
       const label = cityLabel(city);
       const full = [label.name, label.district, label.place].filter(Boolean).join(', ');
@@ -58,6 +72,7 @@ export class FavoriteList {
         link: cityLink(city.id),
         removeLabel: `Прибрати з обраних: ${full}`,
         weather: weatherOf(conditions.get(city.id)),
+        here: city.id === hereId,
       };
     });
   });

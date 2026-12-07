@@ -21,6 +21,7 @@
         matIconSuffix
         mat-icon-button
         type="button"
+        class="clear"
         aria-label="Очистити пошук"
         (click)="clear(input)"
       >
@@ -50,7 +51,8 @@
 @if (options().length) {
   <mat-nav-list class="results" aria-label="Знайдені міста">
     @for (option of options(); track option.id) {
-      <a mat-list-item [routerLink]="option.link">
+      <a mat-list-item class="result" [routerLink]="option.link">
+        <mat-icon matListItemMeta class="open" aria-hidden="true" svgIcon="chevron_right" />
         <span matListItemTitle>{{ option.name }}</span>
         @if (option.district) {
           <span matListItemLine>{{ option.district }}</span>

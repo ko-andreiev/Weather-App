@@ -6,6 +6,7 @@ import { Router, provideRouter } from '@angular/router';
 import { RouterTestingHarness } from '@angular/router/testing';
 import { City } from '../../core/city.model';
 import { CitySuggestion } from '../../core/city-suggestion';
+import { Favorites } from '../../core/favorites';
 import { currentWeatherStub } from '../../core/testing/current-weather-stub';
 import { MemoryStorage } from '../../core/testing/memory-storage';
 import { BROWSER_STORAGE } from '../../core/versioned-list-store';
@@ -122,6 +123,24 @@ describe('HomePage', () => {
     expect(card()?.querySelector('.condition')?.textContent?.replace(/\s+/g, ' ').trim()).toBe(
       'Хмарно · відчувається як 3°',
     );
+  });
+
+  it('shows no card for a city that is already a favorite, and marks its tile «Ви тут»', async () => {
+    TestBed.inject(Favorites).add(KYIV);
+    await find(KYIV);
+
+    expect(card()).toBeNull();
+    const here = element().querySelector('app-favorite-list .row .here');
+    expect(here?.textContent?.trim()).toBe('Ви тут');
+  });
+
+  it('drops the «Ви тут» mark after «Ні»', async () => {
+    TestBed.inject(Favorites).add(KYIV);
+    await find(KYIV);
+    suggestion.decline();
+    await harness.fixture.whenStable();
+
+    expect(element().querySelector('app-favorite-list .here')).toBeNull();
   });
 
   it('«Показати погоду» links to the city page', async () => {

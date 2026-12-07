@@ -11,7 +11,7 @@
 
 <!-- Always present (empty until there is a suggestion) so screen readers announce the card. -->
 <div class="suggestion" aria-live="polite">
-  @if (suggestion(); as city) {
+  @if (cardCity(); as city) {
     <app-city-suggestion-card
       [city]="city"
       [conditions]="suggestionConditions().get(city.id)"
@@ -22,7 +22,7 @@
 
 <section class="section" aria-labelledby="favorites-title">
   <h2 id="favorites-title" class="section-title">Обрані міста</h2>
-  <app-favorite-list />
+  <app-favorite-list [hereId]="hereId()" />
 </section>
 
 <app-intro-card />

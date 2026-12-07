@@ -1,9 +1,17 @@
+@use '@angular/material' as mat;
+
 :host {
   display: block;
 }
 
 .field {
   width: 100%;
+}
+
+// Inside the rounded field, so its hover circle does not touch the field's edge. The button
+// keeps its default 48 px tap target.
+.clear {
+  margin-inline-end: 6px;
 }
 
 // We draw our own clear button with a bigger tap target; hide the browser's one.
@@ -39,4 +47,30 @@ input[type='search']::-webkit-search-decoration {
   background-color: var(--app-panel);
   backdrop-filter: var(--app-panel-blur);
   overflow: hidden;
+
+  // A flat band across the whole row on hover, not Material's rounded navigation pill.
+  @include mat.list-overrides(
+    (
+      active-indicator-shape: 0,
+    )
+  );
+}
+
+// Rows are divided by thin lines, like the 7-day forecast on the city page.
+.result + .result {
+  border-top: 1px solid var(--app-panel-border);
+}
+
+// The arrow says "opens the city"; it shows on the row under the pointer or keyboard focus.
+// Centered on the row: Material puts the end icon of a three-line item at the top.
+.result .open {
+  align-self: center;
+  margin-block-start: 0;
+  opacity: 0;
+  transition: opacity 120ms;
+}
+
+.result:hover .open,
+.result:focus-visible .open {
+  opacity: 1;
 }
