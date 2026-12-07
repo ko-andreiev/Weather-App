@@ -9,6 +9,11 @@
     @for (row of rows(); track row.city.id) {
       <li class="row app-panel">
         <a class="link" [routerLink]="row.link">
+          @if (row.here) {
+            <span class="here">
+              <mat-icon class="here-icon" aria-hidden="true" svgIcon="near_me" />Ви тут
+            </span>
+          }
           <span class="name">{{ row.name }}</span>
           @if (row.district) {
             <span class="line">{{ row.district }}</span>

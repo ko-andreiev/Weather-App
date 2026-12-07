@@ -226,6 +226,17 @@ describe('FavoriteList', () => {
     expect(tiles[0].querySelector('mat-icon')?.getAttribute('aria-label')).toBe('Хмарно');
   });
 
+  it('marks the tile of the city the device is in «Ви тут»', async () => {
+    await create(TOKYO, ODESA_UA);
+    fixture.componentRef.setInput('hereId', ODESA_UA.id);
+    await fixture.whenStable();
+
+    const marks = [...element().querySelectorAll('.row')].map(
+      (row) => row.querySelector('.here')?.textContent?.trim() ?? '',
+    );
+    expect(marks).toEqual(['', 'Ви тут']);
+  });
+
   it('links each city to its page', async () => {
     await create(ODESA_UA, ODESA_US);
     const links = [...element().querySelectorAll('.row a')].map((a) => a.getAttribute('href'));
