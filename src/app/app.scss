@@ -16,13 +16,23 @@
   background-color: var(--mat-sys-surface-container);
 }
 
+// A 48 px tall tap target; the negative margin keeps the icon aligned with the page content.
 .brand {
   display: inline-flex;
   align-items: center;
   gap: 8px;
+  min-height: 48px;
+  margin-inline-start: -8px;
+  padding-inline: 8px 12px;
+  border-radius: var(--mat-sys-corner-full);
   color: inherit;
   text-decoration: none;
   font: var(--mat-sys-title-large);
+
+  &:focus-visible {
+    outline: 2px solid var(--mat-sys-primary);
+    outline-offset: 0;
+  }
 }
 
 .content {
