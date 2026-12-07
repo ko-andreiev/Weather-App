@@ -12,7 +12,11 @@
 <!-- Always present (empty until there is a suggestion) so screen readers announce the card. -->
 <div class="suggestion" aria-live="polite">
   @if (suggestion(); as city) {
-    <app-city-suggestion-card [city]="city" (declined)="decline()" />
+    <app-city-suggestion-card
+      [city]="city"
+      [conditions]="suggestionConditions().get(city.id)"
+      (declined)="decline()"
+    />
   }
 </div>
 

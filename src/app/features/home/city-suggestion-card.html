@@ -1,13 +1,22 @@
-<mat-card
-  appearance="outlined"
-  class="card"
-  role="group"
-  aria-labelledby="suggestion-lead suggestion-name"
->
-  <p id="suggestion-lead" class="lead">Схоже, ви тут:</p>
+<div class="card" role="group" aria-labelledby="suggestion-lead suggestion-name">
+  <p id="suggestion-lead" class="lead">
+    <mat-icon class="lead-icon" aria-hidden="true" svgIcon="near_me" />Схоже, ви тут:
+  </p>
   <p id="suggestion-name" class="name">{{ city().name }}</p>
   @if (place()) {
     <p class="place">{{ place() }}</p>
+  }
+  @if (weather(); as weather) {
+    <div class="now">
+      <span class="temperature">{{ weather.temperature }}</span>
+      <mat-icon class="now-icon" aria-hidden="true" [svgIcon]="weather.icon" />
+    </div>
+    <div class="condition">
+      {{ weather.label }} · {{ weather.feelsLike }}
+      @if (weather.savedNote) {
+        · {{ weather.savedNote }}
+      }
+    </div>
   }
   <div class="actions">
     <a mat-flat-button [routerLink]="link()">Показати погоду</a>
@@ -15,4 +24,4 @@
       Ні
     </button>
   </div>
-</mat-card>
+</div>

@@ -4,6 +4,7 @@ import { ActivatedRoute } from '@angular/router';
 import { map } from 'rxjs';
 import { City } from '../../core/city.model';
 import { CitySuggestion } from '../../core/city-suggestion';
+import { cityConditions } from '../../core/current-conditions';
 import { deviceHour, greeting, skyPhase } from '../../shared/sky';
 import { FavoriteList } from '../favorites/favorite-list';
 import { CitySearch, QUERY_PARAM } from '../search/city-search';
@@ -11,7 +12,7 @@ import { CitySuggestionCard } from './city-suggestion-card';
 
 /**
  * Home page (`/`), drawn on the sky: a greeting, city search, the city suggested by geolocation
- * and the favorites list.
+ * with its weather now, and the favorites with theirs.
  *
  * The suggestion card appears below the search, so it would push the search results down. To
  * keep the page from jumping under the user's finger, the card only appears while the search is
@@ -55,6 +56,12 @@ export class HomePage {
   /** Both by the device's clock. */
   protected readonly greeting = greeting(this.hour);
   protected readonly sky = skyPhase(this.hour);
+
+  /** Asked as soon as a city is found, so the card shows with its temperature. */
+  protected readonly suggestionConditions = cityConditions(() => {
+    const city = this.suggestions.city();
+    return city ? [city] : [];
+  });
 
   constructor() {
     this.suggestions.start();

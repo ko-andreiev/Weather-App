@@ -1,4 +1,4 @@
-import { provideHttpClient } from '@angular/common/http';
+import { provideHttpClient, withInterceptors } from '@angular/common/http';
 import { provideHttpClientTesting } from '@angular/common/http/testing';
 import { computed, signal } from '@angular/core';
 import { TestBed } from '@angular/core/testing';
@@ -6,6 +6,7 @@ import { Router, provideRouter } from '@angular/router';
 import { RouterTestingHarness } from '@angular/router/testing';
 import { City } from '../../core/city.model';
 import { CitySuggestion } from '../../core/city-suggestion';
+import { currentWeatherStub } from '../../core/testing/current-weather-stub';
 import { MemoryStorage } from '../../core/testing/memory-storage';
 import { BROWSER_STORAGE } from '../../core/versioned-list-store';
 import { HomePage } from './home-page';
@@ -48,7 +49,7 @@ describe('HomePage', () => {
           { path: '', component: HomePage },
           { path: 'city/:id', children: [] },
         ]),
-        provideHttpClient(),
+        provideHttpClient(withInterceptors([currentWeatherStub])),
         provideHttpClientTesting(),
         { provide: BROWSER_STORAGE, useValue: new MemoryStorage() },
         { provide: CitySuggestion, useValue: suggestion },
@@ -112,6 +113,15 @@ describe('HomePage', () => {
       'Грушів',
       'Дрогобицький район, Львівська область, Україна',
     ]);
+  });
+
+  it('shows the weather now in the suggested city', async () => {
+    await find(KYIV);
+
+    expect(card()?.querySelector('.temperature')?.textContent?.trim()).toBe('5°');
+    expect(card()?.querySelector('.condition')?.textContent?.replace(/\s+/g, ' ').trim()).toBe(
+      'Хмарно · відчувається як 3°',
+    );
   });
 
   it('«Показати погоду» links to the city page', async () => {

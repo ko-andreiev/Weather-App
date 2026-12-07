@@ -5,16 +5,31 @@
 }
 
 @if (rows().length) {
-  <mat-nav-list class="list" aria-label="Обрані міста">
+  <ul class="tiles" aria-label="Обрані міста">
     @for (row of rows(); track row.city.id) {
-      <div class="row">
-        <a mat-list-item class="link" [routerLink]="row.link">
-          <span matListItemTitle>{{ row.name }}</span>
+      <li class="row app-panel">
+        <a class="link" [routerLink]="row.link">
+          <span class="name">{{ row.name }}</span>
           @if (row.district) {
-            <span matListItemLine>{{ row.district }}</span>
+            <span class="line">{{ row.district }}</span>
           }
           @if (row.place) {
-            <span matListItemLine>{{ row.place }}</span>
+            <span class="line">{{ row.place }}</span>
+          }
+          @if (row.weather; as weather) {
+            <span class="weather">
+              <span class="temperature">{{ weather.temperature }}</span>
+              <mat-icon
+                class="weather-icon"
+                role="img"
+                aria-hidden="false"
+                [attr.aria-label]="weather.label"
+                [svgIcon]="weather.icon"
+              />
+            </span>
+            @if (weather.savedNote) {
+              <span class="saved">{{ weather.savedNote }}</span>
+            }
           }
         </a>
         <button
@@ -27,16 +42,16 @@
         >
           <mat-icon aria-hidden="true" svgIcon="close" />
         </button>
-      </div>
+      </li>
     }
-  </mat-nav-list>
+  </ul>
 } @else {
-  <mat-card appearance="outlined" class="empty" tabindex="-1">
+  <div class="empty app-panel" tabindex="-1">
     <mat-icon class="empty-icon" aria-hidden="true" svgIcon="star" />
     <p class="empty-title">Поки що немає обраних міст</p>
     <p class="empty-hint">
       Знайдіть місто через пошук, відкрийте його і натисніть зірочку «Додати в обрані» біля назви.
       Місто з'явиться тут.
     </p>
-  </mat-card>
+  </div>
 }
