@@ -1,0 +1,13 @@
+@if (!dismissed()) {
+  <section class="card app-panel" aria-labelledby="intro-title">
+    <h2 id="intro-title" class="title">Вперше тут?</h2>
+    <p class="text">
+      Шукайте місто українською чи англійською і зберігайте улюблені зірочкою. Без інтернету
+      покажемо останній прогноз з позначкою «дані на HH:MM».
+    </p>
+    <div class="actions">
+      <button mat-button type="button" (click)="openHelp()">Як це працює</button>
+      <button mat-button type="button" (click)="dismiss()">Зрозуміло</button>
+    </div>
+  </section>
+}

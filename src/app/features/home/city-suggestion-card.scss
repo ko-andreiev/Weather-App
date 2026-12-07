@@ -6,18 +6,25 @@ p {
   margin: 0;
 }
 
-.card {
-  padding: 16px 16px 12px;
+.lead {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 6px 14px 6px 10px;
+  border: 1px solid var(--app-panel-border);
+  border-radius: var(--mat-sys-corner-full);
+  background-color: var(--app-panel);
+  font: var(--mat-sys-label-large);
 }
 
-.lead {
-  color: var(--mat-sys-on-surface-variant);
-  font: var(--mat-sys-body-medium);
+.lead-icon {
+  width: 18px;
+  height: 18px;
 }
 
 .name {
-  margin-block-start: 2px;
-  font: var(--mat-sys-title-large);
+  margin-block-start: 12px;
+  font: var(--mat-sys-headline-medium);
   overflow-wrap: anywhere;
 }
 
@@ -26,9 +33,34 @@ p {
   font: var(--mat-sys-body-medium);
 }
 
+.now {
+  display: flex;
+  align-items: flex-start;
+  gap: 12px;
+  margin-block-start: 4px;
+}
+
+.temperature {
+  font-size: 96px;
+  font-weight: 200;
+  line-height: 1;
+  letter-spacing: -3px;
+}
+
+.now-icon {
+  width: 56px;
+  height: 56px;
+  margin-block-start: 16px;
+}
+
+.condition {
+  color: var(--mat-sys-on-surface-variant);
+  font: var(--mat-sys-body-large);
+}
+
 .actions {
   display: flex;
   flex-wrap: wrap;
   gap: 8px;
-  margin-block-start: 12px;
+  margin-block-start: 16px;
 }

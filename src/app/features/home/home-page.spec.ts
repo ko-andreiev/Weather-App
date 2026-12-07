@@ -1,4 +1,4 @@
-import { provideHttpClient } from '@angular/common/http';
+import { provideHttpClient, withInterceptors } from '@angular/common/http';
 import { provideHttpClientTesting } from '@angular/common/http/testing';
 import { computed, signal } from '@angular/core';
 import { TestBed } from '@angular/core/testing';
@@ -6,6 +6,7 @@ import { Router, provideRouter } from '@angular/router';
 import { RouterTestingHarness } from '@angular/router/testing';
 import { City } from '../../core/city.model';
 import { CitySuggestion } from '../../core/city-suggestion';
+import { currentWeatherStub } from '../../core/testing/current-weather-stub';
 import { MemoryStorage } from '../../core/testing/memory-storage';
 import { BROWSER_STORAGE } from '../../core/versioned-list-store';
 import { HomePage } from './home-page';
@@ -48,7 +49,7 @@ describe('HomePage', () => {
           { path: '', component: HomePage },
           { path: 'city/:id', children: [] },
         ]),
-        provideHttpClient(),
+        provideHttpClient(withInterceptors([currentWeatherStub])),
         provideHttpClientTesting(),
         { provide: BROWSER_STORAGE, useValue: new MemoryStorage() },
         { provide: CitySuggestion, useValue: suggestion },
@@ -86,13 +87,13 @@ describe('HomePage', () => {
     expect(searchInput()).not.toBeNull();
   });
 
-  it('suggests the city found, with region and country, above the search', async () => {
+  it('suggests the city found, with region and country, below the search', async () => {
     await find(KYIV);
 
     const lines = [...(card()?.querySelectorAll('p') ?? [])].map((p) => p.textContent?.trim());
     expect(lines).toEqual(['Схоже, ви тут:', 'Київ', 'Місто Київ, Україна']);
     const order = card()?.compareDocumentPosition(searchInput()) ?? 0;
-    expect(order & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+    expect(order & Node.DOCUMENT_POSITION_PRECEDING).toBeTruthy();
   });
 
   it('adds the district for an ordinary settlement', async () => {
@@ -112,6 +113,15 @@ describe('HomePage', () => {
       'Грушів',
       'Дрогобицький район, Львівська область, Україна',
     ]);
+  });
+
+  it('shows the weather now in the suggested city', async () => {
+    await find(KYIV);
+
+    expect(card()?.querySelector('.temperature')?.textContent?.trim()).toBe('5°');
+    expect(card()?.querySelector('.condition')?.textContent?.replace(/\s+/g, ' ').trim()).toBe(
+      'Хмарно · відчувається як 3°',
+    );
   });
 
   it('«Показати погоду» links to the city page', async () => {
@@ -172,5 +182,46 @@ describe('HomePage', () => {
     await find(KYIV);
 
     expect(card()).toBeNull();
+  });
+
+  describe('the «Вперше тут?» note', () => {
+    function intro(): HTMLElement | null {
+      return element().querySelector('app-intro-card section');
+    }
+
+    function button(text: string): HTMLButtonElement | undefined {
+      return [...(intro()?.querySelectorAll('button') ?? [])].find(
+        (b) => b.textContent?.trim() === text,
+      );
+    }
+
+    afterEach(() => {
+      document.querySelectorAll('.cdk-overlay-container').forEach((el) => (el.innerHTML = ''));
+    });
+
+    it('explains the app to a new user', () => {
+      expect(intro()?.textContent).toContain('Вперше тут?');
+      expect(intro()?.textContent).toContain('дані на HH:MM');
+    });
+
+    it('«Як це працює» opens the help', async () => {
+      button('Як це працює')?.click();
+      // The dialog loads on first use.
+      await vi.waitFor(() => expect(document.querySelector('mat-dialog-container')).not.toBeNull());
+      await harness.fixture.whenStable();
+
+      const dialog = document.querySelector('mat-dialog-container');
+      expect(dialog?.textContent).toContain('Як користуватися');
+      expect(dialog?.querySelectorAll('li')).toHaveLength(5);
+    });
+
+    it('«Зрозуміло» closes it for good', async () => {
+      button('Зрозуміло')?.click();
+      await harness.fixture.whenStable();
+
+      expect(intro()).toBeNull();
+      const stored = TestBed.inject(BROWSER_STORAGE)?.getItem('weather.dismissedHints');
+      expect(JSON.parse(stored ?? '')).toEqual({ version: 1, items: ['intro'] });
+    });
   });
 });

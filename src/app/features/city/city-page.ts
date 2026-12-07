@@ -12,7 +12,6 @@ import {
 } from '@angular/core';
 import { rxResource, takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { MatButtonModule } from '@angular/material/button';
-import { MatCardModule } from '@angular/material/card';
 import { MatIconModule } from '@angular/material/icon';
 import { MatProgressSpinnerModule } from '@angular/material/progress-spinner';
 import { MatTooltipModule } from '@angular/material/tooltip';
@@ -27,6 +26,8 @@ import { Forecast } from '../../core/forecast.model';
 import { GeocodingClient } from '../../core/geocoding-client';
 import { SavedForecasts } from '../../core/saved-forecasts';
 import { cityPlaceWithDistrict } from '../../shared/city-label';
+import { deviceHour, skyPhase } from '../../shared/sky';
+import { zonedNow } from '../../shared/time';
 import { ForecastView, toForecastView } from './forecast-view';
 
 /** What the page shows. Exactly one state at a time. */
@@ -79,16 +80,10 @@ export const REFRESH_AFTER_MS = 15 * 60_000;
  */
 @Component({
   selector: 'app-city-page',
-  imports: [
-    RouterLink,
-    MatButtonModule,
-    MatCardModule,
-    MatIconModule,
-    MatProgressSpinnerModule,
-    MatTooltipModule,
-  ],
+  imports: [RouterLink, MatButtonModule, MatIconModule, MatProgressSpinnerModule, MatTooltipModule],
   templateUrl: './city-page.html',
   styleUrl: './city-page.scss',
+  host: { class: 'sky-page', '[attr.data-sky]': 'sky()' },
 })
 export class CityPage {
   private readonly geocoding = inject(GeocodingClient);
@@ -229,6 +224,12 @@ export class CityPage {
   protected readonly place = computed(() => {
     const city = this.shownCity();
     return city ? cityPlaceWithDistrict(city) : '';
+  });
+
+  /** The sky behind the page: by the city's own time of day, by the device's until it is known. */
+  protected readonly sky = computed(() => {
+    const timeZone = this.shownCity()?.timezone;
+    return skyPhase(timeZone ? zonedNow(timeZone, this.now()).hour : deviceHour(this.now()));
   });
 
   /** Whether the shown city is a favorite; drives the star in the header. */

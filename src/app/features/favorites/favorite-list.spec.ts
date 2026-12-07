@@ -1,10 +1,11 @@
-import { provideHttpClient } from '@angular/common/http';
+import { provideHttpClient, withInterceptors } from '@angular/common/http';
 import { HttpTestingController, provideHttpClientTesting } from '@angular/common/http/testing';
 import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { provideRouter } from '@angular/router';
 import { City, GeocodingApiLocation } from '../../core/city.model';
 import { GEOCODING_API_URL } from '../../core/geocoding-client';
 import { Favorites } from '../../core/favorites';
+import { currentWeatherStub } from '../../core/testing/current-weather-stub';
 import { MemoryStorage } from '../../core/testing/memory-storage';
 import { BROWSER_STORAGE } from '../../core/versioned-list-store';
 import { FavoriteList } from './favorite-list';
@@ -75,7 +76,7 @@ describe('FavoriteList', () => {
       imports: [FavoriteList],
       providers: [
         provideRouter([]),
-        provideHttpClient(),
+        provideHttpClient(withInterceptors([currentWeatherStub])),
         provideHttpClientTesting(),
         { provide: BROWSER_STORAGE, useValue: new MemoryStorage() },
       ],
@@ -99,9 +100,7 @@ describe('FavoriteList', () => {
 
   function rows(): string[][] {
     return [...element().querySelectorAll('.row a')].map((link) =>
-      [...link.querySelectorAll('[matListItemTitle], [matListItemLine]')].map(
-        (line) => line.textContent?.trim() ?? '',
-      ),
+      [...link.querySelectorAll('.name, .line')].map((line) => line.textContent?.trim() ?? ''),
     );
   }
 
@@ -220,6 +219,13 @@ describe('FavoriteList', () => {
     ]);
   });
 
+  it('shows the weather now in each city', async () => {
+    await create(TOKYO, ODESA_UA);
+    const tiles = [...element().querySelectorAll('.row .weather')];
+    expect(tiles.map((tile) => tile.textContent?.trim())).toEqual(['5°', '5°']);
+    expect(tiles[0].querySelector('mat-icon')?.getAttribute('aria-label')).toBe('Хмарно');
+  });
+
   it('links each city to its page', async () => {
     await create(ODESA_UA, ODESA_US);
     const links = [...element().querySelectorAll('.row a')].map((a) => a.getAttribute('href'));
@@ -277,7 +283,7 @@ describe('FavoriteList', () => {
         imports: [FavoriteList],
         providers: [
           provideRouter([]),
-          provideHttpClient(),
+          provideHttpClient(withInterceptors([currentWeatherStub])),
           provideHttpClientTesting(),
           { provide: BROWSER_STORAGE, useValue: storage },
         ],

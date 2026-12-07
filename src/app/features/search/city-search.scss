@@ -34,7 +34,9 @@ input[type='search']::-webkit-search-decoration {
 
 .results {
   padding: 0;
-  border: 1px solid var(--mat-sys-outline-variant);
-  border-radius: var(--mat-sys-corner-medium);
+  border: 1px solid var(--app-panel-border);
+  border-radius: var(--mat-sys-corner-large);
+  background-color: var(--app-panel);
+  backdrop-filter: var(--app-panel-blur);
   overflow: hidden;
 }

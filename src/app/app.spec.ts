@@ -24,6 +24,22 @@ describe('App', () => {
     expect(brand?.textContent).toContain('Погода');
     expect(brand?.getAttribute('href')).toBe('/');
   });
+
+  it('opens the help from «?» in the header', async () => {
+    const fixture = TestBed.createComponent(App);
+    await fixture.whenStable();
+    const help = (fixture.nativeElement as HTMLElement).querySelector<HTMLButtonElement>(
+      'header button[aria-label="Як користуватися"]',
+    );
+    help?.click();
+    // The dialog loads on first use.
+    await vi.waitFor(() => expect(document.querySelector('mat-dialog-container')).not.toBeNull());
+    await fixture.whenStable();
+
+    expect(document.querySelector('mat-dialog-container')?.textContent).toContain(
+      'Як користуватися',
+    );
+  });
 });
 
 describe('routes', () => {
