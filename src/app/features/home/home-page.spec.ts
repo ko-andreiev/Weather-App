@@ -201,7 +201,7 @@ describe('HomePage', () => {
 
     it('explains the app to a new user', () => {
       expect(intro()?.textContent).toContain('Вперше тут?');
-      expect(intro()?.textContent).toContain('дані на HH:MM');
+      expect(intro()?.textContent).toContain('час, на який він актуальний');
     });
 
     it('«Як це працює» opens the help', async () => {
