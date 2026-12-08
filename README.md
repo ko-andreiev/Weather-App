@@ -11,7 +11,7 @@ The task is in [`docs/TASK.md`](docs/TASK.md) (Ukrainian). Test cases and QA run
 Requirements: Node.js 22, version 22.22 or newer ([`.nvmrc`](.nvmrc) selects 22, `package.json` `engines` sets the minimum), and npm. No API keys are needed.
 
 ```bash
-git clone https://github.com/sadiloanastasia/Weather-App.git
+git clone https://github.com/ko-andreiev/Weather-App.git
 cd Weather-App
 nvm use        # or install Node 22.22+ another way
 npm ci
