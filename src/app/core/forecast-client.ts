@@ -20,10 +20,21 @@ const DAILY_FIELDS = [
   'temperature_2m_min',
   'precipitation_sum',
   'precipitation_probability_max',
+  'wind_speed_10m_max',
+  'sunrise',
+  'sunset',
+  'daylight_duration',
+];
+const HOURLY_FIELDS = [
+  'temperature_2m',
+  'weather_code',
+  'precipitation_probability',
+  'wind_speed_10m',
+  'is_day',
 ];
 
 /**
- * Current weather + 7-day forecast as an `httpResource`. Call in an injection context, e.g. a
+ * Current weather + 7-day forecast (daily and hourly) as an `httpResource`. Call in an injection context, e.g. a
  * component field initializer:
  *
  *   readonly forecast = forecastResource(() => this.city());
@@ -59,6 +70,7 @@ export function forecastRequest({ latitude, longitude }: Coordinates): HttpResou
       wind_speed_unit: 'ms',
       current: CURRENT_FIELDS.join(','),
       daily: DAILY_FIELDS.join(','),
+      hourly: HOURLY_FIELDS.join(','),
     },
   };
 }
@@ -68,7 +80,7 @@ export function parseForecast(raw: unknown): Forecast {
   if (!isForecastApiResponse(raw)) {
     throw new TypeError('Unexpected Open-Meteo forecast response');
   }
-  const { current, daily } = raw;
+  const { current, daily, hourly } = raw;
   return {
     timezone: raw.timezone,
     utcOffsetSeconds: raw.utc_offset_seconds,
@@ -89,6 +101,18 @@ export function parseForecast(raw: unknown): Forecast {
       temperatureMax: daily.temperature_2m_max[i],
       precipitationSum: daily.precipitation_sum[i],
       precipitationProbabilityMax: daily.precipitation_probability_max[i] ?? null,
+      windSpeedMax: daily.wind_speed_10m_max[i],
+      sunrise: daily.sunrise[i],
+      sunset: daily.sunset[i],
+      daylightDuration: daily.daylight_duration[i],
+    })),
+    hourly: hourly.time.map((time, i) => ({
+      time,
+      temperature: hourly.temperature_2m[i],
+      weatherCode: hourly.weather_code[i],
+      precipitationProbability: hourly.precipitation_probability[i] ?? null,
+      windSpeed: hourly.wind_speed_10m[i],
+      isDay: hourly.is_day[i] === 1,
     })),
   };
 }
@@ -101,6 +125,7 @@ function isForecastApiResponse(raw: unknown): raw is ForecastApiResponse {
   return (
     typeof value.timezone === 'string' &&
     typeof value.current?.time === 'string' &&
-    Array.isArray(value.daily?.time)
+    Array.isArray(value.daily?.time) &&
+    Array.isArray(value.hourly?.time)
   );
 }

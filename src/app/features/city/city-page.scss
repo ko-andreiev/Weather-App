@@ -1,48 +1,4 @@
-:host {
-  display: flex;
-  flex-direction: column;
-  gap: 16px;
-}
-
-p,
-h1,
-h2,
-dl,
-dd,
-ol {
-  margin: 0;
-}
-
-.back {
-  align-self: flex-start;
-  margin-inline-start: -12px;
-}
-
-.muted {
-  color: var(--mat-sys-on-surface-variant);
-}
-
-.sr-only {
-  position: absolute;
-  width: 1px;
-  height: 1px;
-  overflow: hidden;
-  clip-path: inset(50%);
-  white-space: nowrap;
-}
-
-// City header
-
-.place {
-  display: flex;
-  align-items: flex-start;
-  gap: 8px;
-}
-
-.place-text {
-  flex: 1;
-  min-width: 0;
-}
+@use 'city-common';
 
 .favorite {
   flex: none;
@@ -52,95 +8,6 @@ ol {
 
 .favorite-on {
   color: var(--mat-sys-primary);
-}
-
-.city-name {
-  font: var(--mat-sys-headline-medium);
-}
-
-.region {
-  margin-top: 4px;
-  color: var(--mat-sys-on-surface-variant);
-  font: var(--mat-sys-body-large);
-}
-
-.section-title {
-  margin-bottom: 8px;
-  font: var(--mat-sys-title-medium);
-}
-
-// Loading and messages
-
-.loading {
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  gap: 16px;
-  padding-block: 48px;
-  color: var(--mat-sys-on-surface-variant);
-}
-
-.message {
-  display: flex;
-  margin-block-start: 8px;
-  flex-direction: column;
-  align-items: center;
-  gap: 12px;
-  padding: 32px 16px;
-  text-align: center;
-}
-
-.message-icon {
-  width: 48px;
-  height: 48px;
-  font-size: 48px;
-}
-
-.message-title {
-  font: var(--mat-sys-title-large);
-}
-
-// Refresh failed: last forecast still shown
-
-.stale {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: 8px 12px;
-  padding: 12px 8px 12px 16px;
-  border-radius: var(--mat-sys-corner-medium);
-  background-color: var(--mat-sys-secondary-container);
-  color: var(--mat-sys-on-secondary-container);
-}
-
-.stale-icon {
-  flex: none;
-}
-
-.stale-text {
-  flex: 1 1 12rem;
-}
-
-.stale button {
-  margin-inline-start: auto;
-}
-
-// Saved forecast on screen while fresh data loads
-
-.updating {
-  display: flex;
-  align-items: center;
-  gap: 12px;
-  padding: 12px 16px;
-  border: 1px solid var(--app-panel-border);
-  border-radius: var(--mat-sys-corner-large);
-  background-color: var(--app-panel);
-  backdrop-filter: var(--app-panel-blur);
-  color: var(--mat-sys-on-surface-variant);
-
-  mat-progress-spinner {
-    flex: none;
-  }
 }
 
 // Current weather: big numbers right on the sky, details in a panel
@@ -173,25 +40,7 @@ ol {
 }
 
 .details {
-  display: grid;
-  grid-template-columns: repeat(3, minmax(0, 1fr));
-  gap: 8px;
   margin-top: 16px;
-  padding: 16px;
-
-  dt {
-    color: var(--mat-sys-on-surface-variant);
-    font: var(--mat-sys-label-medium);
-  }
-
-  dd {
-    font: var(--mat-sys-title-medium);
-  }
-
-  .local-note {
-    display: block;
-    font: var(--mat-sys-label-small);
-  }
 }
 
 // 7 days
@@ -201,20 +50,40 @@ ol {
   list-style: none;
 }
 
-.day {
+.day + .day {
+  border-top: 1px solid var(--app-panel-border);
+}
+
+// The whole row is a link to the day page.
+.day-link {
   display: grid;
-  grid-template-columns: minmax(0, 1fr) 28px 3.5rem 2.75rem;
+  grid-template-columns: minmax(0, 1fr) 28px 3.5rem 2.75rem 20px;
   grid-template-areas:
-    'when icon precipitation temperatures'
-    'description icon precipitation temperatures';
-  position: relative;
+    'when icon precipitation temperatures chevron'
+    'description icon precipitation temperatures chevron';
   align-items: center;
   column-gap: 8px;
-  padding: 12px;
+  min-height: 48px;
+  padding: 12px 8px 12px 12px;
+  border-radius: var(--mat-sys-corner-medium);
+  color: inherit;
+  text-decoration: none;
 
-  & + & {
-    border-top: 1px solid var(--app-panel-border);
+  &:hover {
+    background-color: color-mix(in srgb, currentColor 8%, transparent);
   }
+
+  &:focus-visible {
+    outline: 2px solid var(--mat-sys-primary);
+    outline-offset: -2px;
+  }
+}
+
+.day-chevron {
+  grid-area: chevron;
+  width: 20px;
+  height: 20px;
+  color: var(--mat-sys-on-surface-variant);
 }
 
 .day-when {
@@ -266,11 +135,11 @@ ol {
 }
 
 @media (min-width: 600px) {
-  .day {
-    grid-template-columns: 11rem minmax(0, 1fr) 28px 5rem 5.5rem;
+  .day-link {
+    grid-template-columns: 11rem minmax(0, 1fr) 28px 5rem 5.5rem 20px;
     column-gap: 16px;
-    padding-inline: 16px;
-    grid-template-areas: 'when description icon precipitation temperatures';
+    padding-inline: 16px 8px;
+    grid-template-areas: 'when description icon precipitation temperatures chevron';
   }
 
   .day-temperatures {

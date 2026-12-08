@@ -231,7 +231,7 @@ describe('HomePage', () => {
 
       const dialog = document.querySelector('mat-dialog-container');
       expect(dialog?.textContent).toContain('Як користуватися');
-      expect(dialog?.querySelectorAll('li')).toHaveLength(5);
+      expect(dialog?.querySelectorAll('li')).toHaveLength(6);
     });
 
     it('«Зрозуміло» closes it for good', async () => {

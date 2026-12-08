@@ -1,0 +1,21 @@
+@if (refreshError(); as reason) {
+  <div class="stale" role="alert">
+    @if (reason === 'offline') {
+      <mat-icon class="stale-icon" aria-hidden="true" svgIcon="wifi_off" />
+      <p class="stale-text">
+        Не вдалося оновити: немає з'єднання з інтернетом. Показано дані на {{ asOf() }}.
+      </p>
+    } @else {
+      <mat-icon class="stale-icon" aria-hidden="true" svgIcon="cloud_off" />
+      <p class="stale-text">
+        Не вдалося оновити: сервіс погоди не відповідає. Показано дані на {{ asOf() }}.
+      </p>
+    }
+    <button mat-button type="button" (click)="retry.emit()">Спробувати ще</button>
+  </div>
+} @else if (updating()) {
+  <div class="updating" role="status">
+    <mat-progress-spinner mode="indeterminate" diameter="20" aria-hidden="true" />
+    <p class="stale-text">Оновлюємо прогноз… Показано дані на {{ asOf() }}.</p>
+  </div>
+}

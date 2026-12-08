@@ -27,96 +27,50 @@
 }
 
 @let view = state();
-@switch (view.kind) {
-  @case ('loading') {
-    <div class="loading" role="status">
-      <mat-progress-spinner mode="indeterminate" diameter="40" aria-hidden="true" />
-      <p>Завантажуємо погоду…</p>
+@if (view.kind === 'ready') {
+  @let current = view.forecast.current;
+  <app-forecast-notice
+    [refreshError]="view.refreshError"
+    [updating]="!!view.updating"
+    [asOf]="current.asOf"
+    (retry)="retry()"
+  />
+  <section class="current" aria-labelledby="current-title">
+    <h2 id="current-title" class="section-title">Зараз</h2>
+    <div class="now">
+      <p class="now-temperature">{{ current.temperature }}</p>
+      <mat-icon class="now-icon" aria-hidden="true" [svgIcon]="current.icon" />
     </div>
-  }
-
-  @case ('not-found') {
-    <div class="message app-panel" role="alert">
-      <mat-icon class="message-icon" aria-hidden="true" svgIcon="location_off" />
-      <h1 class="message-title">Місто не знайдено</h1>
-      <p>Можливо, посилання застаріло або має помилку. Знайдіть місто через пошук.</p>
-      <a mat-flat-button routerLink="/">Шукати місто</a>
+    <div class="now-text">
+      <p class="now-description">{{ current.description }}</p>
+      <p class="muted">Відчувається як {{ current.feelsLike }}</p>
     </div>
-  }
+    <dl class="details app-panel">
+      <div>
+        <dt>Вітер</dt>
+        <dd>{{ current.wind }}</dd>
+      </div>
+      <div>
+        <dt>Вологість</dt>
+        <dd>{{ current.humidity }}</dd>
+      </div>
+      <div>
+        <dt>Станом на</dt>
+        <dd>
+          <span class="reading-time">{{ current.time }}</span>
+          <span class="local-note muted">місцевого часу</span>
+        </dd>
+      </div>
+    </dl>
+  </section>
 
-  @case ('error') {
-    <div class="message app-panel" role="alert">
-      @if (view.reason === 'offline') {
-        <mat-icon class="message-icon" aria-hidden="true" svgIcon="wifi_off" />
-        <h2 class="message-title">Немає з'єднання з інтернетом</h2>
-        <p>Перевірте підключення і спробуйте ще раз.</p>
-      } @else {
-        <mat-icon class="message-icon" aria-hidden="true" svgIcon="cloud_off" />
-        <h2 class="message-title">Сервіс погоди не відповідає</h2>
-        <p>Спробуйте ще раз за хвилину.</p>
-      }
-      <button mat-flat-button type="button" (click)="retry()">Спробувати ще</button>
-    </div>
-  }
-
-  @case ('ready') {
-    @let current = view.forecast.current;
-    @if (view.refreshError) {
-      <div class="stale" role="alert">
-        @if (view.refreshError === 'offline') {
-          <mat-icon class="stale-icon" aria-hidden="true" svgIcon="wifi_off" />
-          <p class="stale-text">
-            Не вдалося оновити: немає з'єднання з інтернетом. Показано дані на {{ current.asOf }}.
-          </p>
-        } @else {
-          <mat-icon class="stale-icon" aria-hidden="true" svgIcon="cloud_off" />
-          <p class="stale-text">
-            Не вдалося оновити: сервіс погоди не відповідає. Показано дані на {{ current.asOf }}.
-          </p>
-        }
-        <button mat-button type="button" (click)="retry()">Спробувати ще</button>
-      </div>
-    } @else if (view.updating) {
-      <div class="updating" role="status">
-        <mat-progress-spinner mode="indeterminate" diameter="20" aria-hidden="true" />
-        <p class="stale-text">Оновлюємо прогноз… Показано дані на {{ current.asOf }}.</p>
-      </div>
-    }
-    <section class="current" aria-labelledby="current-title">
-      <h2 id="current-title" class="section-title">Зараз</h2>
-      <div class="now">
-        <p class="now-temperature">{{ current.temperature }}</p>
-        <mat-icon class="now-icon" aria-hidden="true" [svgIcon]="current.icon" />
-      </div>
-      <div class="now-text">
-        <p class="now-description">{{ current.description }}</p>
-        <p class="muted">Відчувається як {{ current.feelsLike }}</p>
-      </div>
-      <dl class="details app-panel">
-        <div>
-          <dt>Вітер</dt>
-          <dd>{{ current.wind }}</dd>
-        </div>
-        <div>
-          <dt>Вологість</dt>
-          <dd>{{ current.humidity }}</dd>
-        </div>
-        <div>
-          <dt>Станом на</dt>
-          <dd>
-            <span class="reading-time">{{ current.time }}</span>
-            <span class="local-note muted">місцевого часу</span>
-          </dd>
-        </div>
-      </dl>
-    </section>
-
-    <section class="days" aria-labelledby="days-title">
-      <h2 id="days-title" class="section-title">Прогноз на 7 днів</h2>
-      <div class="app-panel">
-        <ol class="day-list">
-          @for (day of view.forecast.days; track day.date) {
-            <li class="day">
+  <section class="days" aria-labelledby="days-title">
+    <h2 id="days-title" class="section-title">Прогноз на 7 днів</h2>
+    <div class="app-panel">
+      <ol class="day-list">
+        @for (day of view.forecast.days; track day.date) {
+          <li class="day">
+            <a class="day-link" [routerLink]="dayLink(view.city.id, day.date)">
               <div class="day-when">
                 <span class="day-label">{{ day.label }}</span>
                 <span class="day-date muted">{{ day.dateText }}</span>
@@ -138,10 +92,13 @@
                 <span class="sr-only">мінімум</span>
                 <span class="day-min muted">{{ day.min }}</span>
               </span>
-            </li>
-          }
-        </ol>
-      </div>
-    </section>
-  }
+              <mat-icon class="day-chevron" aria-hidden="true" svgIcon="chevron_right" />
+            </a>
+          </li>
+        }
+      </ol>
+    </div>
+  </section>
+} @else {
+  <app-load-message [state]="view" (retry)="retry()" />
 }

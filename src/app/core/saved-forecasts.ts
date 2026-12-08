@@ -1,7 +1,7 @@
 import { Service } from '@angular/core';
 import { parseLocalDateTime } from '../shared/time';
 import { City, parseStoredCity, storedCity } from './city.model';
-import { CurrentWeather, DailyForecast, Forecast } from './forecast.model';
+import { CurrentWeather, DailyForecast, Forecast, HourlyForecast } from './forecast.model';
 import { ListSchema, injectListStore } from './versioned-list-store';
 
 /** The last forecast that loaded for one city, kept for when the network or the API fails. */
@@ -20,12 +20,15 @@ export interface SavedForecast {
 export const SAVED_FORECASTS_LIMIT = 20;
 
 /**
- * Saved forecasts in `localStorage`: `{"version":1,"items":[SavedForecast, ...]}`, newest
- * first, one item per city. About 1.5 KB per city.
+ * Saved forecasts in `localStorage`: `{"version":2,"items":[SavedForecast, ...]}`, newest
+ * first, one item per city. About 20 KB per city, most of it the 168 hours.
+ *
+ * Version 2 added the hours, the wind maximum and sunrise/sunset of each day. Copies saved as
+ * version 1 lack them and are dropped; the next forecast that loads is saved as version 2.
  */
 export const SAVED_FORECASTS_SCHEMA: ListSchema<SavedForecast> = {
   key: 'weather.savedForecasts',
-  version: 1,
+  version: 2,
   parseItem: parseSavedForecast,
 };
 
@@ -72,7 +75,7 @@ function parseStoredForecast(raw: unknown): Forecast | null {
   if (!isRecord(raw)) {
     return null;
   }
-  const { timezone, utcOffsetSeconds, daily } = raw;
+  const { timezone, utcOffsetSeconds, daily, hourly } = raw;
   const current = parseCurrent(raw['current']);
   if (
     typeof timezone !== 'string' ||
@@ -80,15 +83,23 @@ function parseStoredForecast(raw: unknown): Forecast | null {
     !isFiniteNumber(utcOffsetSeconds) ||
     !current ||
     !Array.isArray(daily) ||
-    daily.length === 0
+    daily.length === 0 ||
+    !Array.isArray(hourly)
   ) {
     return null;
   }
   const days = daily.map(parseDay);
-  if (days.some((day) => day === null)) {
+  const hours = hourly.map(parseHour);
+  if (days.some((day) => day === null) || hours.some((hour) => hour === null)) {
     return null;
   }
-  return { timezone, utcOffsetSeconds, current, daily: days as DailyForecast[] };
+  return {
+    timezone,
+    utcOffsetSeconds,
+    current,
+    daily: days as DailyForecast[],
+    hourly: hours as HourlyForecast[],
+  };
 }
 
 function parseCurrent(raw: unknown): CurrentWeather | null {
@@ -140,6 +151,10 @@ function parseDay(raw: unknown): DailyForecast | null {
     temperatureMax,
     precipitationSum,
     precipitationProbabilityMax,
+    windSpeedMax,
+    sunrise,
+    sunset,
+    daylightDuration,
   } = raw;
   if (
     !isLocalDateTime(date) ||
@@ -147,7 +162,11 @@ function parseDay(raw: unknown): DailyForecast | null {
     !isFiniteNumber(temperatureMin) ||
     !isFiniteNumber(temperatureMax) ||
     !isFiniteNumber(precipitationSum) ||
-    (precipitationProbabilityMax !== null && !isFiniteNumber(precipitationProbabilityMax))
+    (precipitationProbabilityMax !== null && !isFiniteNumber(precipitationProbabilityMax)) ||
+    !isFiniteNumber(windSpeedMax) ||
+    !isLocalDateTime(sunrise) ||
+    !isLocalDateTime(sunset) ||
+    !isFiniteNumber(daylightDuration)
   ) {
     return null;
   }
@@ -158,7 +177,29 @@ function parseDay(raw: unknown): DailyForecast | null {
     temperatureMax,
     precipitationSum,
     precipitationProbabilityMax,
+    windSpeedMax,
+    sunrise,
+    sunset,
+    daylightDuration,
   };
+}
+
+function parseHour(raw: unknown): HourlyForecast | null {
+  if (!isRecord(raw)) {
+    return null;
+  }
+  const { time, temperature, weatherCode, precipitationProbability, windSpeed, isDay } = raw;
+  if (
+    !isLocalDateTime(time) ||
+    !isFiniteNumber(temperature) ||
+    !isFiniteNumber(weatherCode) ||
+    (precipitationProbability !== null && !isFiniteNumber(precipitationProbability)) ||
+    !isFiniteNumber(windSpeed) ||
+    typeof isDay !== 'boolean'
+  ) {
+    return null;
+  }
+  return { time, temperature, weatherCode, precipitationProbability, windSpeed, isDay };
 }
 
 function isRecord(value: unknown): value is Record<string, unknown> {

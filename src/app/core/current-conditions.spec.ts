@@ -69,8 +69,13 @@ const KYIV_SAVED: Forecast = {
       temperatureMax: 0,
       precipitationSum: 1,
       precipitationProbabilityMax: 60,
+      windSpeedMax: 6,
+      sunrise: '2026-12-05T07:41',
+      sunset: '2026-12-05T15:54',
+      daylightDuration: 29_580,
     },
   ],
+  hourly: [],
 };
 
 describe('parseConditions', () => {

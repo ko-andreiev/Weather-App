@@ -54,7 +54,7 @@ describe('SavedForecasts', () => {
     expect(saved.save(TOKYO, FORECAST, SAVED_AT)).toBe(true);
     expect(saved.get(TOKYO.id)).toEqual({ city: TOKYO, forecast: FORECAST, savedAt: SAVED_AT });
     expect(saved.get(HONOLULU.id)).toBeUndefined();
-    expect(stored().version).toBe(1);
+    expect(stored().version).toBe(2);
   });
 
   it('survives a new visit (reads storage, not memory)', () => {
@@ -102,7 +102,7 @@ describe('SavedForecasts', () => {
     storage.setItem(
       KEY,
       JSON.stringify({
-        version: 2,
+        version: 3,
         items: [{ city: TOKYO, forecast: FORECAST, savedAt: SAVED_AT }],
       }),
     );
@@ -113,7 +113,7 @@ describe('SavedForecasts', () => {
     storage.setItem(
       KEY,
       JSON.stringify({
-        version: 1,
+        version: 2,
         items: [
           { city: TOKYO, forecast: { ...FORECAST, current: null }, savedAt: SAVED_AT },
           { city: HONOLULU, forecast: FORECAST, savedAt: SAVED_AT },
@@ -123,6 +123,35 @@ describe('SavedForecasts', () => {
     const saved = create();
     expect(saved.get(TOKYO.id)).toBeUndefined();
     expect(saved.get(HONOLULU.id)?.city).toEqual(HONOLULU);
+  });
+
+  it('drops copies saved as version 1, which have no hours, instead of crashing', () => {
+    const oldDays = FORECAST.daily.map((day) => ({
+      date: day.date,
+      weatherCode: day.weatherCode,
+      temperatureMin: day.temperatureMin,
+      temperatureMax: day.temperatureMax,
+      precipitationSum: day.precipitationSum,
+      precipitationProbabilityMax: day.precipitationProbabilityMax,
+    }));
+    storage.setItem(
+      KEY,
+      JSON.stringify({
+        version: 1,
+        items: [
+          {
+            city: TOKYO,
+            forecast: { ...FORECAST, hourly: undefined, daily: oldDays },
+            savedAt: SAVED_AT,
+          },
+        ],
+      }),
+    );
+    const saved = create();
+    expect(saved.get(TOKYO.id)).toBeUndefined();
+    expect(saved.save(TOKYO, FORECAST, SAVED_AT)).toBe(true);
+    expect(stored().version).toBe(2);
+    expect(saved.get(TOKYO.id)?.forecast).toEqual(FORECAST);
   });
 
   it('works without storage: saves nothing and finds nothing, without throwing', () => {
@@ -136,6 +165,7 @@ describe('SavedForecasts', () => {
 describe('parseSavedForecast', () => {
   const valid = { city: TOKYO, forecast: FORECAST, savedAt: SAVED_AT };
   const day = FORECAST.daily[0];
+  const hour = FORECAST.hourly[0];
 
   it('reads a valid item', () => {
     expect(parseSavedForecast(JSON.parse(JSON.stringify(valid)))).toEqual(valid);
@@ -150,6 +180,13 @@ describe('parseSavedForecast', () => {
       ...day,
       precipitationProbabilityMax: null,
     });
+  });
+
+  it('keeps a missing hourly chance of precipitation as null', () => {
+    const forecast = { ...FORECAST, hourly: [{ ...hour, precipitationProbability: null }] };
+    expect(parseSavedForecast({ ...valid, forecast })?.forecast.hourly).toEqual([
+      { ...hour, precipitationProbability: null },
+    ]);
   });
 
   it.each([
@@ -182,6 +219,23 @@ describe('parseSavedForecast', () => {
         ...valid,
         forecast: { ...FORECAST, daily: [{ ...day, precipitationProbabilityMax: '60%' }] },
       },
+    ],
+    ['no hours', { ...valid, forecast: { ...FORECAST, hourly: undefined } }],
+    [
+      'a day without sunrise',
+      { ...valid, forecast: { ...FORECAST, daily: [{ ...day, sunrise: undefined }] } },
+    ],
+    [
+      'a day without the wind maximum',
+      { ...valid, forecast: { ...FORECAST, daily: [{ ...day, windSpeedMax: null }] } },
+    ],
+    [
+      'a bad hour',
+      { ...valid, forecast: { ...FORECAST, hourly: [hour, { ...hour, time: '25:00' }] } },
+    ],
+    [
+      'an hour without isDay',
+      { ...valid, forecast: { ...FORECAST, hourly: [{ ...hour, isDay: 1 }] } },
     ],
   ])('rejects an item with %s', (_, raw) => {
     expect(parseSavedForecast(raw)).toBeNull();

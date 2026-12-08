@@ -5,7 +5,10 @@ export interface Coordinates {
   readonly longitude: number;
 }
 
-/** Current weather and a 7-day forecast for one place. Plain JSON, safe to store as is. */
+/**
+ * Current weather, a 7-day forecast and the same 7 days hour by hour for one place. Plain JSON,
+ * safe to store as is.
+ */
 export interface Forecast {
   /** IANA time zone of the place, e.g. "Asia/Tokyo". Pass to `zonedNow()` from shared/time. */
   readonly timezone: string;
@@ -13,6 +16,8 @@ export interface Forecast {
   readonly current: CurrentWeather;
   /** 7 days, starting with the city's today. */
   readonly daily: readonly DailyForecast[];
+  /** Every hour of the same days, from 00:00 of the first one, in the city's local time. */
+  readonly hourly: readonly HourlyForecast[];
 }
 
 export interface CurrentWeather {
@@ -38,6 +43,27 @@ export interface DailyForecast {
   readonly precipitationSum: number;
   /** Highest chance of precipitation that day; `null` when the model has no value. */
   readonly precipitationProbabilityMax: number | null;
+  readonly windSpeedMax: number;
+  /**
+   * City-local ISO time of sunrise and sunset, e.g. "2026-12-05T07:41". Without a sunrise or a
+   * sunset that day (polar night or day) both are "…T00:00": check `daylightDuration`.
+   */
+  readonly sunrise: string;
+  readonly sunset: string;
+  /** Seconds of daylight: 0 in polar night, 86 400 in polar day. */
+  readonly daylightDuration: number;
+}
+
+export interface HourlyForecast {
+  /** City-local ISO time of the hour, e.g. "2026-12-05T14:00". Format with shared/time. */
+  readonly time: string;
+  readonly temperature: number;
+  /** WMO weather interpretation code. */
+  readonly weatherCode: number;
+  /** Chance of precipitation; `null` when the model has no value. */
+  readonly precipitationProbability: number | null;
+  readonly windSpeed: number;
+  readonly isDay: boolean;
 }
 
 /** Response of `/v1/forecast` for the fields requested by `forecastRequest()`. */
@@ -61,5 +87,17 @@ export interface ForecastApiResponse {
     temperature_2m_min: number[];
     precipitation_sum: number[];
     precipitation_probability_max: (number | null)[];
+    wind_speed_10m_max: number[];
+    sunrise: string[];
+    sunset: string[];
+    daylight_duration: number[];
+  };
+  hourly: {
+    time: string[];
+    temperature_2m: number[];
+    weather_code: number[];
+    precipitation_probability: (number | null)[];
+    wind_speed_10m: number[];
+    is_day: number[];
   };
 }

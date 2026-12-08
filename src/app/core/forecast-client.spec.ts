@@ -27,6 +27,18 @@ const TOKYO_RESPONSE: ForecastApiResponse = {
     temperature_2m_min: [5.3, 8.5],
     precipitation_sum: [0, 3.4],
     precipitation_probability_max: [0, null],
+    wind_speed_10m_max: [5.2, 8.04],
+    sunrise: ['2026-12-05T06:38', '2026-12-06T06:39'],
+    sunset: ['2026-12-05T16:28', '2026-12-06T16:28'],
+    daylight_duration: [35_400.5, 35_340],
+  },
+  hourly: {
+    time: ['2026-12-05T00:00', '2026-12-05T01:00'],
+    temperature_2m: [7.1, 6.8],
+    weather_code: [3, 61],
+    precipitation_probability: [10, null],
+    wind_speed_10m: [1.2, 2.5],
+    is_day: [0, 1],
   },
 };
 
@@ -51,6 +63,10 @@ const TOKYO_FORECAST: Forecast = {
       temperatureMax: 16.5,
       precipitationSum: 0,
       precipitationProbabilityMax: 0,
+      windSpeedMax: 5.2,
+      sunrise: '2026-12-05T06:38',
+      sunset: '2026-12-05T16:28',
+      daylightDuration: 35_400.5,
     },
     {
       date: '2026-12-06',
@@ -59,6 +75,28 @@ const TOKYO_FORECAST: Forecast = {
       temperatureMax: 12.3,
       precipitationSum: 3.4,
       precipitationProbabilityMax: null,
+      windSpeedMax: 8.04,
+      sunrise: '2026-12-06T06:39',
+      sunset: '2026-12-06T16:28',
+      daylightDuration: 35_340,
+    },
+  ],
+  hourly: [
+    {
+      time: '2026-12-05T00:00',
+      temperature: 7.1,
+      weatherCode: 3,
+      precipitationProbability: 10,
+      windSpeed: 1.2,
+      isDay: false,
+    },
+    {
+      time: '2026-12-05T01:00',
+      temperature: 6.8,
+      weatherCode: 61,
+      precipitationProbability: null,
+      windSpeed: 2.5,
+      isDay: true,
     },
   ],
 };
@@ -83,7 +121,7 @@ describe('forecastResource', () => {
     await TestBed.inject(ApplicationRef).whenStable();
   }
 
-  it('requests city-local current weather and 7 days, then maps the response', async () => {
+  it('requests city-local current weather, 7 days and their hours, then maps the response', async () => {
     const forecast = create(() => TOKYO);
     TestBed.tick();
 
@@ -110,6 +148,17 @@ describe('forecastResource', () => {
       'temperature_2m_min',
       'precipitation_sum',
       'precipitation_probability_max',
+      'wind_speed_10m_max',
+      'sunrise',
+      'sunset',
+      'daylight_duration',
+    ]);
+    expect(params.get('hourly')?.split(',')).toEqual([
+      'temperature_2m',
+      'weather_code',
+      'precipitation_probability',
+      'wind_speed_10m',
+      'is_day',
     ]);
     expect(forecast.isLoading()).toBe(true);
 
@@ -171,5 +220,9 @@ describe('forecastResource', () => {
 describe('parseForecast', () => {
   it.each([null, 'text', {}, { timezone: 'UTC', current: {}, daily: {} }])('rejects %j', (raw) => {
     expect(() => parseForecast(raw)).toThrow(TypeError);
+  });
+
+  it('rejects a response without the hourly section', () => {
+    expect(() => parseForecast({ ...TOKYO_RESPONSE, hourly: undefined })).toThrow(TypeError);
   });
 });
