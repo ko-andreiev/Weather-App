@@ -25,6 +25,7 @@ import { forecastResource } from '../../core/forecast-client';
 import { Forecast } from '../../core/forecast.model';
 import { GeocodingClient } from '../../core/geocoding-client';
 import { SavedForecasts } from '../../core/saved-forecasts';
+import { TemperatureUnitPreference } from '../../core/temperature-unit-preference';
 import { cityPlaceWithDistrict } from '../../shared/city-label';
 import { deviceHour, skyPhase } from '../../shared/sky';
 import { zonedNow } from '../../shared/time';
@@ -93,6 +94,7 @@ export class CityPage {
   private readonly favorites = inject(Favorites);
   private readonly announcer = inject(LiveAnnouncer);
   private readonly savedForecasts = inject(SavedForecasts);
+  private readonly temperatureUnit = inject(TemperatureUnitPreference).unit;
 
   /** Open-Meteo geocoding id from the route; `NaN` when the URL segment is not a number. */
   readonly id = input.required({ transform: numberAttribute });
@@ -156,7 +158,7 @@ export class CityPage {
    */
   private readonly saved = computed(() => {
     const saved = this.savedForecasts.get(this.id());
-    const forecast = saved && toForecastView(saved.forecast, this.now());
+    const forecast = saved && toForecastView(saved.forecast, this.now(), this.temperatureUnit());
     return saved && forecast && forecast.days.length > 0
       ? { city: saved.city, forecast }
       : undefined;
@@ -193,7 +195,7 @@ export class CityPage {
       return {
         kind: 'ready',
         city,
-        forecast: toForecastView(forecast, this.now()),
+        forecast: toForecastView(forecast, this.now(), this.temperatureUnit()),
         refreshError: reason,
       };
     }

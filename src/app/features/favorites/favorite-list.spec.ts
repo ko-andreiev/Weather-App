@@ -5,6 +5,7 @@ import { provideRouter } from '@angular/router';
 import { City, GeocodingApiLocation } from '../../core/city.model';
 import { GEOCODING_API_URL } from '../../core/geocoding-client';
 import { Favorites } from '../../core/favorites';
+import { TemperatureUnitPreference } from '../../core/temperature-unit-preference';
 import { currentWeatherStub } from '../../core/testing/current-weather-stub';
 import { MemoryStorage } from '../../core/testing/memory-storage';
 import { BROWSER_STORAGE } from '../../core/versioned-list-store';
@@ -224,6 +225,14 @@ describe('FavoriteList', () => {
     const tiles = [...element().querySelectorAll('.row .weather')];
     expect(tiles.map((tile) => tile.textContent?.trim())).toEqual(['5°', '5°']);
     expect(tiles[0].querySelector('mat-icon')?.getAttribute('aria-label')).toBe('Хмарно');
+  });
+
+  it('shows the weather in °F as soon as the unit changes', async () => {
+    await create(TOKYO, ODESA_UA);
+    TestBed.inject(TemperatureUnitPreference).set('fahrenheit');
+    await fixture.whenStable();
+    const tiles = [...element().querySelectorAll('.row .weather')];
+    expect(tiles.map((tile) => tile.textContent?.trim())).toEqual(['41°', '41°']);
   });
 
   it('marks the tile of the city the device is in «Ви тут»', async () => {

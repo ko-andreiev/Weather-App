@@ -9,6 +9,7 @@ import {
   zonedNow,
 } from '../../shared/time';
 import {
+  TemperatureUnit,
   formatPercent,
   formatPrecipitation,
   formatTemperature,
@@ -60,16 +61,21 @@ export interface DayView {
 /**
  * Builds the view of a forecast. "Today" is the city's today, from `forecast.timezone` and the
  * moment `now` (epoch ms), never the device's date. Days before the city's today (a forecast
- * kept from yesterday) are dropped, and at most 7 days are shown.
+ * kept from yesterday) are dropped, and at most 7 days are shown. Temperatures are shown in
+ * `unit`.
  */
-export function toForecastView(forecast: Forecast, now: number): ForecastView {
+export function toForecastView(
+  forecast: Forecast,
+  now: number,
+  unit: TemperatureUnit = 'celsius',
+): ForecastView {
   const today = zonedNow(forecast.timezone, now);
   const { current } = forecast;
   const currentWeather = describeWeather(current.weatherCode, current.isDay);
   return {
     current: {
-      temperature: formatTemperature(current.temperature),
-      feelsLike: formatTemperature(current.apparentTemperature),
+      temperature: formatTemperature(current.temperature, unit),
+      feelsLike: formatTemperature(current.apparentTemperature, unit),
       description: currentWeather.label,
       icon: currentWeather.icon,
       wind: formatWindSpeed(current.windSpeed),
@@ -90,8 +96,8 @@ export function toForecastView(forecast: Forecast, now: number): ForecastView {
           dateText: formatDate(day.date),
           description: weather.label,
           icon: weather.icon,
-          max: formatTemperature(day.temperatureMax),
-          min: formatTemperature(day.temperatureMin),
+          max: formatTemperature(day.temperatureMax, unit),
+          min: formatTemperature(day.temperatureMin, unit),
           precipitation: formatPrecipitation(day.precipitationSum),
           precipitationChance:
             day.precipitationProbabilityMax === null

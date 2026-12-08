@@ -4,16 +4,46 @@ import { TestBed } from '@angular/core/testing';
 import { provideRouter, Router, withComponentInputBinding } from '@angular/router';
 import { RouterTestingHarness } from '@angular/router/testing';
 import { App } from './app';
+import { TemperatureUnitPreference } from './core/temperature-unit-preference';
+import { MemoryStorage } from './core/testing/memory-storage';
+import { BROWSER_STORAGE } from './core/versioned-list-store';
 import { provideIcons } from './shared/icons';
 import { routes } from './app.routes';
 import { CityPage } from './features/city/city-page';
 import { HomePage } from './features/home/home-page';
 
 describe('App', () => {
+  let storage: MemoryStorage;
+
   beforeEach(() => {
+    storage = new MemoryStorage();
     TestBed.configureTestingModule({
       imports: [App],
-      providers: [provideRouter(routes)],
+      providers: [provideRouter(routes), { provide: BROWSER_STORAGE, useValue: storage }],
+    });
+  });
+
+  it('switches temperatures between °C and °F from the header and remembers the choice', async () => {
+    const fixture = TestBed.createComponent(App);
+    await fixture.whenStable();
+    const header = (fixture.nativeElement as HTMLElement).querySelector('header');
+    const group = header?.querySelector('[aria-label="Одиниці температури"]');
+    const button = (label: string) =>
+      group?.querySelector<HTMLButtonElement>(`button[aria-label="${label}"]`);
+    const celsius = button('Градуси Цельсія');
+    const fahrenheit = button('Градуси Фаренгейта');
+    expect(celsius?.textContent?.trim()).toBe('°C');
+    expect(fahrenheit?.textContent?.trim()).toBe('°F');
+    expect(celsius?.getAttribute('aria-checked')).toBe('true');
+
+    fahrenheit?.click();
+    await fixture.whenStable();
+    expect(fahrenheit?.getAttribute('aria-checked')).toBe('true');
+    expect(celsius?.getAttribute('aria-checked')).toBe('false');
+    expect(TestBed.inject(TemperatureUnitPreference).unit()).toBe('fahrenheit');
+    expect(JSON.parse(storage.getItem('weather.temperatureUnit') ?? '')).toEqual({
+      version: 1,
+      items: ['fahrenheit'],
     });
   });
 

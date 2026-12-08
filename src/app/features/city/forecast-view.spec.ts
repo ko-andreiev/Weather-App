@@ -121,4 +121,11 @@ describe('toForecastView', () => {
     });
     expect(last.precipitationChance).toBeNull();
   });
+
+  it('shows every temperature in °F when asked, and nothing else changes', () => {
+    const celsius = toForecastView(TOKYO, NOW);
+    const view = toForecastView(TOKYO, NOW, 'fahrenheit');
+    expect(view.current).toEqual({ ...celsius.current, temperature: '31°', feelsLike: '26°' });
+    expect(view.days[0]).toEqual({ ...celsius.days[0], max: '51°', min: '27°' });
+  });
 });
