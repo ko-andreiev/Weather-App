@@ -1,0 +1,31 @@
+@let view = state();
+@switch (view.kind) {
+  @case ('loading') {
+    <div class="loading" role="status">
+      <mat-progress-spinner mode="indeterminate" diameter="40" aria-hidden="true" />
+      <p>Завантажуємо погоду…</p>
+    </div>
+  }
+  @case ('not-found') {
+    <div class="message app-panel" role="alert">
+      <mat-icon class="message-icon" aria-hidden="true" svgIcon="location_off" />
+      <h1 class="message-title">Місто не знайдено</h1>
+      <p>Можливо, посилання застаріло або має помилку. Знайдіть місто через пошук.</p>
+      <a mat-flat-button routerLink="/">Шукати місто</a>
+    </div>
+  }
+  @case ('error') {
+    <div class="message app-panel" role="alert">
+      @if (view.reason === 'offline') {
+        <mat-icon class="message-icon" aria-hidden="true" svgIcon="wifi_off" />
+        <h2 class="message-title">Немає з'єднання з інтернетом</h2>
+        <p>Перевірте підключення і спробуйте ще раз.</p>
+      } @else {
+        <mat-icon class="message-icon" aria-hidden="true" svgIcon="cloud_off" />
+        <h2 class="message-title">Сервіс погоди не відповідає</h2>
+        <p>Спробуйте ще раз за хвилину.</p>
+      }
+      <button mat-flat-button type="button" (click)="retry.emit()">Спробувати ще</button>
+    </div>
+  }
+}

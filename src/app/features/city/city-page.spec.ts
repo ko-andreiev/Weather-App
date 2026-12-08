@@ -16,7 +16,8 @@ import { jsonResponse, stubFetch } from '../../core/testing/fake-fetch';
 import { MemoryStorage } from '../../core/testing/memory-storage';
 import { BROWSER_STORAGE } from '../../core/versioned-list-store';
 import { provideIcons } from '../../shared/icons';
-import { CLOCK_TICK_MS, CityPage, REFRESH_AFTER_MS } from './city-page';
+import { CLOCK_TICK_MS, REFRESH_AFTER_MS } from './city-forecast';
+import { CityPage } from './city-page';
 import {
   HONOLULU_LOCATION,
   HONOLULU_RESPONSE,

@@ -3,6 +3,8 @@ import { MatIconRegistry } from '@angular/material/icon';
 import { firstValueFrom } from 'rxjs';
 import appTemplate from '../app.html' with { loader: 'text' };
 import cityPageTemplate from '../features/city/city-page.html' with { loader: 'text' };
+import forecastNoticeTemplate from '../features/city/forecast-notice.html' with { loader: 'text' };
+import loadMessageTemplate from '../features/city/load-message.html' with { loader: 'text' };
 import favoriteListTemplate from '../features/favorites/favorite-list.html' with { loader: 'text' };
 import citySuggestionCardTemplate from '../features/home/city-suggestion-card.html' with {
   loader: 'text',
@@ -19,6 +21,8 @@ import { WEATHER_CODES, describeWeather } from './weather-code';
 const TEMPLATES: Readonly<Record<string, string>> = {
   'app.html': appTemplate,
   'city-page.html': cityPageTemplate,
+  'forecast-notice.html': forecastNoticeTemplate,
+  'load-message.html': loadMessageTemplate,
   'favorite-list.html': favoriteListTemplate,
   'city-suggestion-card.html': citySuggestionCardTemplate,
   'help-dialog.html': helpDialogTemplate,
