@@ -11,6 +11,7 @@ import { Favorites } from '../../core/favorites';
 import { TemperatureUnitPreference } from '../../core/temperature-unit-preference';
 import { cityPlaceWithDistrict } from '../../shared/city-label';
 import { injectCityForecast } from './city-forecast';
+import { dayLink } from './city-link';
 import { ForecastNotice } from './forecast-notice';
 import { ForecastView, toForecastView } from './forecast-view';
 import { LoadMessage } from './load-message';
@@ -34,7 +35,7 @@ const APP_TITLE = 'Погода';
 
 /**
  * City page (`/city/:id`): current weather and the 7-day forecast; each day links to its day
- * page. Loading, refreshing and the offline fallback live in `CityForecast`: the page opens
+ * page (`/city/:id/day/:date`). Loading, refreshing and the offline fallback live in `CityForecast`: the page opens
  * with the saved copy and «Оновлюємо прогноз…», keeps the last forecast with «дані на 14:30»
  * when loading fails, and "Спробувати ще" repeats whichever request failed.
  */
@@ -84,6 +85,8 @@ export class CityPage {
     const city = this.shownCity();
     return city ? cityPlaceWithDistrict(city) : '';
   });
+
+  protected readonly dayLink = dayLink;
 
   /** Whether the shown city is a favorite; drives the star in the header. */
   protected readonly isFavorite = computed(() => {

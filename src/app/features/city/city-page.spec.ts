@@ -130,6 +130,24 @@ describe('CityPage', () => {
     expect(element().querySelectorAll('.day')).toHaveLength(7);
   });
 
+  it('links every forecast day to its day page by the city-local date', async () => {
+    await open('1850147');
+    expectCityLookup(1850147).flush(TOKYO_LOCATION);
+    await settle();
+    expectForecast().flush(TOKYO_RESPONSE);
+    await settle();
+
+    const links = [...element().querySelectorAll<HTMLAnchorElement>('.day a')];
+    expect(links.map((a) => a.getAttribute('href'))).toEqual(
+      Array.from(
+        { length: 7 },
+        (_, i) => `/city/1850147/day/2026-12-${String(6 + i).padStart(2, '0')}`,
+      ),
+    );
+    expect(links[1].textContent).toContain('Завтра');
+    expect(links[1].textContent).toContain('7 грудня');
+  });
+
   it('shows the temperatures in °F as soon as the unit changes, without a new request', async () => {
     await open('1850147');
     expectCityLookup(1850147).flush(TOKYO_LOCATION);

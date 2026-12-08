@@ -70,27 +70,30 @@
       <ol class="day-list">
         @for (day of view.forecast.days; track day.date) {
           <li class="day">
-            <div class="day-when">
-              <span class="day-label">{{ day.label }}</span>
-              <span class="day-date muted">{{ day.dateText }}</span>
-            </div>
-            <mat-icon class="day-icon" aria-hidden="true" [svgIcon]="day.icon" />
-            <span class="day-description">{{ day.description }}</span>
-            <span class="day-precipitation" [class.muted]="day.dry">
-              <span class="sr-only">Опади:</span>
-              {{ day.precipitation }}
-              @if (day.precipitationChance) {
-                <span class="muted day-chance">
-                  <span class="sr-only">ймовірність</span> {{ day.precipitationChance }}
-                </span>
-              }
-            </span>
-            <span class="day-temperatures">
-              <span class="sr-only">Максимум</span>
-              <span class="day-max">{{ day.max }}</span>
-              <span class="sr-only">мінімум</span>
-              <span class="day-min muted">{{ day.min }}</span>
-            </span>
+            <a class="day-link" [routerLink]="dayLink(view.city.id, day.date)">
+              <div class="day-when">
+                <span class="day-label">{{ day.label }}</span>
+                <span class="day-date muted">{{ day.dateText }}</span>
+              </div>
+              <mat-icon class="day-icon" aria-hidden="true" [svgIcon]="day.icon" />
+              <span class="day-description">{{ day.description }}</span>
+              <span class="day-precipitation" [class.muted]="day.dry">
+                <span class="sr-only">Опади:</span>
+                {{ day.precipitation }}
+                @if (day.precipitationChance) {
+                  <span class="muted day-chance">
+                    <span class="sr-only">ймовірність</span> {{ day.precipitationChance }}
+                  </span>
+                }
+              </span>
+              <span class="day-temperatures">
+                <span class="sr-only">Максимум</span>
+                <span class="day-max">{{ day.max }}</span>
+                <span class="sr-only">мінімум</span>
+                <span class="day-min muted">{{ day.min }}</span>
+              </span>
+              <mat-icon class="day-chevron" aria-hidden="true" svgIcon="chevron_right" />
+            </a>
           </li>
         }
       </ol>
