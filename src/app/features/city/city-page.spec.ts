@@ -9,6 +9,7 @@ import { Favorites } from '../../core/favorites';
 import { FORECAST_API_URL, parseForecast } from '../../core/forecast-client';
 import { GEOCODING_API_URL, toCity } from '../../core/geocoding-client';
 import { SavedForecasts } from '../../core/saved-forecasts';
+import { TemperatureUnitPreference } from '../../core/temperature-unit-preference';
 import { API_TIMEOUT_MS } from '../../core/api-timeout';
 import { PROBE_TIMEOUT_MS } from '../../core/connectivity';
 import { jsonResponse, stubFetch } from '../../core/testing/fake-fetch';
@@ -126,6 +127,22 @@ describe('CityPage', () => {
     expect(text('.current')).toContain('4,2 м/с');
     expect(text('.current')).toContain('77%');
     expect(element().querySelectorAll('.day')).toHaveLength(7);
+  });
+
+  it('shows the temperatures in °F as soon as the unit changes, without a new request', async () => {
+    await open('1850147');
+    expectCityLookup(1850147).flush(TOKYO_LOCATION);
+    await settle();
+    expectForecast().flush(TOKYO_RESPONSE);
+    await settle();
+    expect(text('.now-temperature')).toBe('0°');
+
+    TestBed.inject(TemperatureUnitPreference).set('fahrenheit');
+    await settle();
+    expect(text('.now-temperature')).toBe('31°');
+    expect(text('.current')).toContain('26°');
+    expect(text('.day-max')).toBe('51°');
+    expect(text('.day-min')).toBe('27°');
   });
 
   it('shows the district of an ordinary settlement under the name, in Ukrainian (#25)', async () => {

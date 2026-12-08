@@ -4,15 +4,27 @@
       <mat-icon aria-hidden="true" svgIcon="partly_cloudy_day" />
       <span>Погода</span>
     </a>
-    <button
-      mat-icon-button
-      type="button"
-      class="help"
-      aria-label="Як користуватися"
-      (click)="openHelp()"
-    >
-      <mat-icon aria-hidden="true" svgIcon="help" />
-    </button>
+    <div class="actions">
+      <mat-button-toggle-group
+        class="units"
+        hideSingleSelectionIndicator
+        aria-label="Одиниці температури"
+        [value]="temperatureUnit.unit()"
+        (change)="temperatureUnit.set($event.value)"
+      >
+        <mat-button-toggle value="celsius" aria-label="Градуси Цельсія">°C</mat-button-toggle>
+        <mat-button-toggle value="fahrenheit" aria-label="Градуси Фаренгейта">°F</mat-button-toggle>
+      </mat-button-toggle-group>
+      <button
+        mat-icon-button
+        type="button"
+        class="help"
+        aria-label="Як користуватися"
+        (click)="openHelp()"
+      >
+        <mat-icon aria-hidden="true" svgIcon="help" />
+      </button>
+    </div>
   </mat-toolbar>
 </header>
 

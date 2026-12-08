@@ -16,8 +16,10 @@ import { City } from '../../core/city.model';
 import { Conditions, cityConditions } from '../../core/current-conditions';
 import { FavoriteFeatureCodes } from '../../core/favorite-feature-codes';
 import { Favorites } from '../../core/favorites';
+import { TemperatureUnitPreference } from '../../core/temperature-unit-preference';
 import { CityLabel, cityLabel } from '../../shared/city-label';
 import { ConditionsView, conditionsView } from '../../shared/conditions-view';
+import { TemperatureUnit } from '../../shared/units';
 import { cityLink } from '../city/city-link';
 
 /** How long the "Повернути" (undo) offer stays after removing a city. */
@@ -51,6 +53,7 @@ export class FavoriteList {
   private readonly snackBar = inject(MatSnackBar);
   private readonly host = inject<ElementRef<HTMLElement>>(ElementRef);
   private readonly injector = inject(Injector);
+  private readonly temperatureUnit = inject(TemperatureUnitPreference).unit;
 
   /** The city the device is in (from the geolocation suggestion); its tile says «Ви тут». */
   readonly hereId = input<number>();
@@ -63,6 +66,7 @@ export class FavoriteList {
   protected readonly rows = computed(() => {
     const conditions = this.conditions();
     const hereId = this.hereId();
+    const unit = this.temperatureUnit();
     return this.favorites.list().map((city): FavoriteRow => {
       const label = cityLabel(city);
       const full = [label.name, label.district, label.place].filter(Boolean).join(', ');
@@ -71,7 +75,7 @@ export class FavoriteList {
         city,
         link: cityLink(city.id),
         removeLabel: `Прибрати з обраних: ${full}`,
-        weather: weatherOf(conditions.get(city.id)),
+        weather: weatherOf(conditions.get(city.id), unit),
         here: city.id === hereId,
       };
     });
@@ -100,6 +104,9 @@ export class FavoriteList {
   }
 }
 
-function weatherOf(conditions: Conditions | undefined): ConditionsView | undefined {
-  return conditions && conditionsView(conditions);
+function weatherOf(
+  conditions: Conditions | undefined,
+  unit: TemperatureUnit,
+): ConditionsView | undefined {
+  return conditions && conditionsView(conditions, unit);
 }

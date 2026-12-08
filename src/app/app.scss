@@ -1,3 +1,5 @@
+@use '@angular/material' as mat;
+
 :host {
   display: flex;
   flex-direction: column;
@@ -34,6 +36,27 @@
   &:focus-visible {
     outline: 2px solid var(--mat-sys-primary);
     outline-offset: 0;
+  }
+}
+
+.actions {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+}
+
+// Button toggles are 40 px tall by default: raise them to a 48 px tap target.
+.units {
+  @include mat.button-toggle-overrides(
+    (
+      height: 48px,
+    )
+  );
+
+  // `content-box`: the divider border goes outside, so each button itself stays 48 px wide.
+  .mat-button-toggle {
+    box-sizing: content-box;
+    min-width: 48px;
   }
 }
 
