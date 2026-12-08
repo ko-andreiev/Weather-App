@@ -32,6 +32,19 @@ Angular 22 (standalone, signals, zoneless, OnPush are defaults, do not restate t
 - Never commit to main directly; work on a `<type>/NN-name` branch, push, open a PR with `gh pr create` using the template (`.github/pull_request_template.md`). `<type>` matches the stage's main commit type: `feat`, `test`, `fix`, `chore`, `docs`; `NN` is the stage number.
 - Each stage has a GitHub issue; the PR body says `Closes #<issue>`.
 - One PR per stage, merged with a merge commit (no squash). Conventional Commits, one commit per task, bugs in separate `fix:` commits.
+- All work goes to `ko-andreiev/Weather-App` only. Never push, open PRs or issues against `sadiloanastasia/Weather-App`, and never add it as a remote.
+
+## New features: one session each, blind acceptance checks
+
+The **main session** is the one where the owner asks for a feature. It plans and checks; it does not write the feature's code.
+
+1. **Expected results.** The main session writes the feature's acceptance checks: numbered, each with steps and the expected result. Expected results exist only in the main session until the check is done: never in a brief, a subagent prompt, an issue, a PR, a commit, a file in the repo (including `qa/`) or a message to another session.
+2. **One session per feature.** The main session creates the stage issue and starts a new session for the feature (`start_session`, own worktree, branch `feat/NN-name`). The brief gives the owner's requirement, the issue number and points to this file; it does not contain the acceptance checks. The feature session implements, runs its own unit tests, lint and build, opens the PR and reports back.
+3. **Actual results only.** The main session then sends each check (or a group of checks) to a subagent with the steps alone: what to run or open, what to click or type, which values to read and how to report them. The subagent returns only what it observed: exact values, text, command output, screenshots. No expected values, no pass/fail. If a report contains a verdict anyway, the main session ignores it and uses the observed facts.
+4. **Comparison in the main session.** The main session compares each actual result with its expected result and writes a verdict per check: pass, or fail with expected vs actual. Failures go back to the feature session as observed facts and the requirement, not the expected values; after the fix the failed checks run again with new subagents.
+5. **Merge.** Only when every check passes. The main session posts the table of checks (steps, expected, actual, verdict) on the PR, then merges by the process above.
+
+Unit tests written in the feature session hold their own expected values; that is fine. The blind checks are the acceptance layer on top of them. Keep at most 2 sessions or subagents working at the same time (the owner's machine has 8 GB of RAM).
 
 ## Never
 
