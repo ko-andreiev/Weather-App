@@ -28,4 +28,12 @@
       <button mat-flat-button type="button" (click)="retry.emit()">Спробувати ще</button>
     </div>
   }
+  @case ('missing-day') {
+    <div class="message app-panel" role="alert">
+      <mat-icon class="message-icon" aria-hidden="true" svgIcon="event_busy" />
+      <h2 class="message-title">Цього дня немає в прогнозі</h2>
+      <p>Прогноз охоплює 7 днів, починаючи з сьогодні. Оберіть день у прогнозі міста.</p>
+      <a mat-flat-button [routerLink]="cityLink(view.cityId)">До прогнозу на 7 днів</a>
+    </div>
+  }
 }

@@ -1,0 +1,109 @@
+@if (shownCity(); as city) {
+  <a mat-button class="back" [routerLink]="cityLink(city.id)">
+    <mat-icon aria-hidden="true" svgIcon="arrow_back" />
+    До прогнозу на 7 днів
+  </a>
+  <header class="place">
+    <div class="place-text">
+      <h1 class="city-name">{{ city.name }}</h1>
+      @if (place()) {
+        <p class="region">{{ place() }}</p>
+      }
+    </div>
+  </header>
+} @else {
+  <a mat-button class="back" routerLink="/">
+    <mat-icon aria-hidden="true" svgIcon="arrow_back" />
+    До пошуку
+  </a>
+}
+
+@let view = state();
+@if (view.kind === 'ready') {
+  @let day = view.day;
+  <app-forecast-notice
+    [refreshError]="view.refreshError"
+    [updating]="!!view.updating"
+    [asOf]="view.asOf"
+    (retry)="retry()"
+  />
+  <section class="summary" aria-labelledby="day-title">
+    <h2 id="day-title" class="day-title">
+      <span class="day-label">{{ day.label }}</span>,
+      <span class="day-date">{{ day.dateText }}</span>
+    </h2>
+    <div class="summary-main">
+      <mat-icon class="summary-icon" aria-hidden="true" [svgIcon]="day.icon" />
+      <div class="summary-text">
+        <p class="summary-description">{{ day.description }}</p>
+        <p class="summary-temperatures">
+          <span class="sr-only">Максимум</span>
+          <span class="summary-max">{{ day.max }}</span>
+          <span class="sr-only">мінімум</span>
+          <span class="summary-min muted">{{ day.min }}</span>
+        </p>
+      </div>
+    </div>
+    <dl class="details summary-details app-panel">
+      <div>
+        <dt>Опади</dt>
+        <dd class="summary-precipitation">
+          {{ day.precipitation }}
+          @if (day.precipitationChance) {
+            <span class="value-note muted">ймовірність {{ day.precipitationChance }}</span>
+          }
+        </dd>
+      </div>
+      <div>
+        <dt>Вітер</dt>
+        <dd class="summary-wind">
+          до {{ day.windMax }}
+          <span class="value-note muted">найбільша швидкість</span>
+        </dd>
+      </div>
+      @if (day.sun.kind === 'times') {
+        <div>
+          <dt>Схід сонця</dt>
+          <dd class="summary-sunrise">{{ day.sun.sunrise }}</dd>
+        </div>
+        <div>
+          <dt>Захід сонця</dt>
+          <dd class="summary-sunset">{{ day.sun.sunset }}</dd>
+        </div>
+      } @else {
+        <div class="wide">
+          <dt>Сонце</dt>
+          <dd class="summary-polar">{{ day.sun.note }}</dd>
+        </div>
+      }
+    </dl>
+  </section>
+
+  <section class="hours" aria-labelledby="hours-title">
+    <h2 id="hours-title" class="section-title">
+      По годинах <span class="local-time muted">(місцевий час)</span>
+    </h2>
+    <div class="app-panel">
+      <ol class="hour-list">
+        @for (hour of day.hours; track $index) {
+          <li class="hour">
+            <span class="hour-time">{{ hour.time }}</span>
+            <mat-icon class="hour-icon" aria-hidden="true" [svgIcon]="hour.icon" />
+            <span class="hour-description">{{ hour.description }}</span>
+            <span class="hour-meta muted">
+              @if (hour.precipitationChance) {
+                <span class="hour-chance">Опади {{ hour.precipitationChance }}</span>
+              }
+              <span class="hour-wind">Вітер {{ hour.wind }}</span>
+            </span>
+            <span class="hour-temperature">{{ hour.temperature }}</span>
+          </li>
+        } @empty {
+          <li class="hour-empty muted">Погодинного прогнозу на цей день немає.</li>
+        }
+      </ol>
+    </div>
+  </section>
+} @else {
+  <app-load-message [state]="view" (retry)="retry()" />
+}

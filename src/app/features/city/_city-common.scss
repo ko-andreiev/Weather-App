@@ -1,0 +1,86 @@
+// Styles shared by the city page and the day page: back link, city header, section titles,
+// the details panel. `@use` it at the top of the page's own styles.
+
+:host {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+}
+
+p,
+h1,
+h2,
+dl,
+dd,
+ol {
+  margin: 0;
+}
+
+.back {
+  align-self: flex-start;
+  margin-inline-start: -12px;
+}
+
+.muted {
+  color: var(--mat-sys-on-surface-variant);
+}
+
+.sr-only {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+
+// City header
+
+.place {
+  display: flex;
+  align-items: flex-start;
+  gap: 8px;
+}
+
+.place-text {
+  flex: 1;
+  min-width: 0;
+}
+
+.city-name {
+  font: var(--mat-sys-headline-medium);
+}
+
+.region {
+  margin-top: 4px;
+  color: var(--mat-sys-on-surface-variant);
+  font: var(--mat-sys-body-large);
+}
+
+.section-title {
+  margin-bottom: 8px;
+  font: var(--mat-sys-title-medium);
+}
+
+// A panel of label/value pairs
+
+.details {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 8px;
+  padding: 16px;
+
+  dt {
+    color: var(--mat-sys-on-surface-variant);
+    font: var(--mat-sys-label-medium);
+  }
+
+  dd {
+    font: var(--mat-sys-title-medium);
+  }
+
+  .local-note {
+    display: block;
+    font: var(--mat-sys-label-small);
+  }
+}

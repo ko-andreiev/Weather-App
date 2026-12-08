@@ -20,5 +20,13 @@ export const routes: Routes = [
     data: { [PAGE_SHOWS_OFFLINE]: true, [PAGE_HAS_SKY]: true },
     loadComponent: () => import('./features/city/city-page').then((m) => m.CityPage),
   },
+  {
+    // Day route: `/city/:id/day/:date`, where `:date` is the city-local ISO date of one of the
+    // 7 forecast days (e.g. `/city/703448/day/2026-12-09`). Build links with `dayLink()`.
+    path: 'city/:id/day/:date',
+    title: 'Погода',
+    data: { [PAGE_SHOWS_OFFLINE]: true, [PAGE_HAS_SKY]: true },
+    loadComponent: () => import('./features/city/day-page').then((m) => m.DayPage),
+  },
   { path: '**', redirectTo: '' },
 ];

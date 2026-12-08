@@ -1,0 +1,143 @@
+@use 'city-common';
+
+// Day summary: big numbers right on the sky, details in a panel
+
+.day-title {
+  font: var(--mat-sys-headline-small);
+}
+
+.day-date {
+  color: var(--mat-sys-on-surface-variant);
+}
+
+.summary-main {
+  display: flex;
+  align-items: center;
+  gap: 16px;
+  margin-top: 12px;
+}
+
+.summary-icon {
+  flex: none;
+  width: 56px;
+  height: 56px;
+}
+
+.summary-description {
+  font: var(--mat-sys-title-large);
+}
+
+.summary-temperatures {
+  display: flex;
+  align-items: baseline;
+  gap: 12px;
+  margin-top: 4px;
+}
+
+.summary-max {
+  font-size: 48px;
+  font-weight: 300;
+  line-height: 1.1;
+}
+
+.summary-min {
+  font: var(--mat-sys-headline-small);
+}
+
+.summary-details {
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  row-gap: 16px;
+  margin-top: 16px;
+
+  .wide {
+    grid-column: 1 / -1;
+  }
+
+  .value-note {
+    display: block;
+    font: var(--mat-sys-label-small);
+  }
+}
+
+// Hour by hour
+
+.local-time {
+  font: var(--mat-sys-body-small);
+}
+
+.hour-list {
+  padding: 0;
+  list-style: none;
+}
+
+.hour {
+  display: grid;
+  grid-template-columns: 3rem 28px minmax(0, 1fr) 2.75rem;
+  grid-template-areas:
+    'time icon description temperature'
+    'time icon meta temperature';
+  align-items: center;
+  column-gap: 8px;
+  padding: 10px 12px;
+
+  & + & {
+    border-top: 1px solid var(--app-panel-border);
+  }
+}
+
+.hour-time {
+  grid-area: time;
+  font: var(--mat-sys-title-small);
+  font-variant-numeric: tabular-nums;
+}
+
+.hour-icon {
+  grid-area: icon;
+  width: 28px;
+  height: 28px;
+  font-size: 28px;
+}
+
+.hour-description {
+  grid-area: description;
+}
+
+.hour-meta {
+  grid-area: meta;
+  display: flex;
+  flex-wrap: wrap;
+  column-gap: 12px;
+  font: var(--mat-sys-body-small);
+}
+
+.hour-chance,
+.hour-wind {
+  white-space: nowrap;
+}
+
+.hour-temperature {
+  grid-area: temperature;
+  justify-self: end;
+  font: var(--mat-sys-title-medium);
+}
+
+.hour-empty {
+  padding: 16px;
+}
+
+@media (min-width: 600px) {
+  .summary-details {
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+  }
+
+  .hour {
+    grid-template-columns: 4rem 28px minmax(0, 1fr) auto 3.5rem;
+    grid-template-areas: 'time icon description meta temperature';
+    column-gap: 16px;
+    padding-inline: 16px;
+  }
+
+  .hour-meta {
+    justify-content: flex-end;
+  }
+}
